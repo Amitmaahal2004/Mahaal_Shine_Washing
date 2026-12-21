@@ -1,28 +1,27 @@
 import bcrypt from "bcryptjs";
-import { SignJWT, jwtVerify } from "jose";
+import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
+import { getClientIp } from "./security";
+import {
+  computeEffectivePermissions,
+  getDashboardPath,
+  hasAnyPermission,
+  hasPermission,
+  type AuthUser,
+} from "./rbac";
 
-export const SESSION_COOKIE_NAME = "ms_admin_session";
-const SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12 hours
+export const SESSION_COOKIE_NAME = "ms_session";
+const SHORT_SESSION_SECONDS = 60 * 60 * 12; // 12 hours
+const REMEMBER_SESSION_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
+// Legacy type kept for minimal churn in existing code
 export interface AdminSessionPayload {
   sub: string;
   email: string;
   name: string;
   role: string;
-}
-
-function getSecretKey(): Uint8Array {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 16) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("AUTH_SECRET environment variable must be set and at least 16 characters long.");
-    }
-    return new TextEncoder().encode("dev-only-maahal-syndicate-local-key-change-in-prod");
-  }
-  return new TextEncoder().encode(secret);
 }
 
 export async function hashPassword(plain: string): Promise<string> {
@@ -33,87 +32,49 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
   return bcrypt.compare(plain, hash);
 }
 
-export async function signSessionToken(payload: AdminSessionPayload): Promise<string> {
-  return new SignJWT({
-    email: payload.email,
-    name: payload.name,
-    role: payload.role,
-  })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(payload.sub)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
-    .sign(getSecretKey());
+export function hashOpaqueToken(rawToken: string): string {
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
 }
 
-export async function verifySessionToken(token: string): Promise<AdminSessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
-      algorithms: ["HS256"],
-    });
-    if (
-      typeof payload.sub !== "string" ||
-      typeof payload.email !== "string" ||
-      typeof payload.name !== "string" ||
-      payload.role !== "ADMIN"
-    ) {
-      return null;
-    }
-    return {
-      sub: payload.sub,
-      email: payload.email,
-      name: payload.name,
-      role: payload.role,
-    };
-  } catch {
-    return null;
-  }
+export function generateOpaqueToken(bytes = 32): string {
+  return crypto.randomBytes(bytes).toString("base64url");
 }
 
-export async function getAdminSession(): Promise<AdminSessionPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
-  const payload = await verifySessionToken(token);
-  if (!payload) return null;
+export async function createSession(params: {
+  userId: string;
+  rememberMe?: boolean;
+  req?: Request;
+}): Promise<{ rawToken: string; expiresAt: Date; maxAge: number }> {
+  const rawToken = generateOpaqueToken(32);
+  const tokenHash = hashOpaqueToken(rawToken);
+  const maxAge = params.rememberMe ? REMEMBER_SESSION_SECONDS : SHORT_SESSION_SECONDS;
+  const expiresAt = new Date(Date.now() + maxAge * 1000);
 
-  // Confirm user still exists in DB (revokes deleted accounts immediately)
-  const admin = await prisma.adminUser.findUnique({
-    where: { id: payload.sub },
-    select: { id: true, email: true, name: true, role: true },
+  await prisma.session.create({
+    data: {
+      tokenHash,
+      userId: params.userId,
+      rememberMe: Boolean(params.rememberMe),
+      expiresAt,
+      userAgent: params.req?.headers.get("user-agent")?.slice(0, 300) ?? null,
+      ipAddress: params.req ? getClientIp(params.req) : null,
+    },
   });
-  if (!admin || admin.role !== "ADMIN") return null;
 
-  return {
-    sub: admin.id,
-    email: admin.email,
-    name: admin.name,
-    role: admin.role,
-  };
+  return { rawToken, expiresAt, maxAge };
 }
 
-export async function requireAdmin(): Promise<
-  { session: AdminSessionPayload; error?: never } | { session?: never; error: NextResponse }
-> {
-  const session = await getAdminSession();
-  if (!session) {
-    return {
-      error: NextResponse.json(
-        { error: "Unauthorized. Please sign in to continue." },
-        { status: 401 }
-      ),
-    };
-  }
-  return { session };
-}
-
-export function attachSessionCookie(res: NextResponse, token: string): void {
-  res.cookies.set(SESSION_COOKIE_NAME, token, {
+export function attachSessionCookie(
+  res: NextResponse,
+  rawToken: string,
+  maxAge = SHORT_SESSION_SECONDS
+): void {
+  res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_DURATION_SECONDS,
+    maxAge,
   });
 }
 
@@ -126,3 +87,225 @@ export function clearSessionCookie(res: NextResponse): void {
     maxAge: 0,
   });
 }
+
+export async function revokeCurrentSession(): Promise<void> {
+  const cookieStore = await cookies();
+  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!rawToken) return;
+  const tokenHash = hashOpaqueToken(rawToken);
+  await prisma.session
+    .updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    .catch(() => {});
+}
+
+export async function revokeAllUserSessions(userId: string): Promise<void> {
+  await prisma.session
+    .updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    .catch(() => {});
+}
+
+async function buildAuthUserById(userId: string): Promise<AuthUser | null> {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      userRoles: {
+        include: {
+          role: {
+            include: {
+              rolePermissions: {
+                include: {
+                  permission: { select: { key: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      userPermissions: {
+        include: {
+          permission: { select: { key: true } },
+        },
+      },
+    },
+  });
+
+  if (!dbUser || !dbUser.isActive || dbUser.isBlocked) return null;
+
+  const roles = dbUser.userRoles.map((ur) => ({
+    id: ur.role.id,
+    slug: ur.role.slug,
+    name: ur.role.name,
+    dashboardType: ur.role.dashboardType,
+  }));
+
+  const isSuperAdmin = roles.some((r) => r.slug === "super-admin");
+
+  const rolePermissionKeys = dbUser.userRoles.flatMap((ur) =>
+    ur.role.rolePermissions.map((rp) => rp.permission.key)
+  );
+  const userOverrides = dbUser.userPermissions.map((up) => ({
+    key: up.permission.key,
+    effect: up.effect,
+  }));
+
+  const permissions = computeEffectivePermissions({
+    isSuperAdmin,
+    rolePermissionKeys,
+    userOverrides,
+  });
+
+  let dashboardType: "ADMIN" | "STAFF" | "CUSTOMER" = "CUSTOMER";
+  if (
+    isSuperAdmin ||
+    dbUser.accountType === "ADMIN" ||
+    roles.some((r) => r.dashboardType === "ADMIN")
+  ) {
+    dashboardType = "ADMIN";
+  } else if (
+    dbUser.accountType === "STAFF" ||
+    roles.some((r) => r.dashboardType === "STAFF")
+  ) {
+    dashboardType = "STAFF";
+  }
+
+  return {
+    id: dbUser.id,
+    email: dbUser.email,
+    mobile: dbUser.mobile,
+    name: dbUser.name,
+    accountType: (dbUser.accountType as AuthUser["accountType"]) || "CUSTOMER",
+    avatarUrl: dbUser.avatarUrl,
+    isActive: dbUser.isActive,
+    isBlocked: dbUser.isBlocked,
+    emailVerified: dbUser.emailVerified,
+    roles,
+    permissions,
+    isSuperAdmin,
+    dashboardType,
+  };
+}
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) return null;
+
+    const tokenHash = hashOpaqueToken(rawToken);
+    const session = await prisma.session.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, expiresAt: true, revokedAt: true },
+    });
+
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      return null;
+    }
+
+    return buildAuthUserById(session.userId);
+  } catch {
+    return null;
+  }
+}
+
+export async function getUserWithPermissionsById(userId: string): Promise<AuthUser | null> {
+  return buildAuthUserById(userId);
+}
+
+export async function requireAuth(): Promise<
+  { user: AuthUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return {
+      error: NextResponse.json(
+        { error: "Unauthorized. Please sign in to continue." },
+        { status: 401 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requirePermission(permissionKey: string): Promise<
+  { user: AuthUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const { user, error } = await requireAuth();
+  if (error) return { error };
+  if (!hasPermission(user, permissionKey)) {
+    return {
+      error: NextResponse.json(
+        { error: `Forbidden. Missing required permission: ${permissionKey}` },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requireAnyPermission(keys: string[]): Promise<
+  { user: AuthUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const { user, error } = await requireAuth();
+  if (error) return { error };
+  if (!hasAnyPermission(user, keys)) {
+    return {
+      error: NextResponse.json(
+        { error: "Forbidden. You do not have permission to perform this action." },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requireDashboardRole(
+  allowed: Array<"ADMIN" | "STAFF" | "CUSTOMER">
+): Promise<{ user: AuthUser; error?: never } | { user?: never; error: NextResponse }> {
+  const { user, error } = await requireAuth();
+  if (error) return { error };
+  if (user.isSuperAdmin || allowed.includes(user.dashboardType)) {
+    return { user };
+  }
+  return {
+    error: NextResponse.json(
+      { error: "Forbidden. You do not have access to this portal." },
+      { status: 403 }
+    ),
+  };
+}
+
+// Backward-compatible wrappers for existing callers
+export async function getAdminSession(): Promise<AdminSessionPayload | null> {
+  const user = await getCurrentUser();
+  if (!user || user.dashboardType !== "ADMIN") return null;
+  return {
+    sub: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.roles[0]?.name ?? "ADMIN",
+  };
+}
+
+export async function requireAdmin(): Promise<
+  { session: AdminSessionPayload; user: AuthUser; error?: never } | { session?: never; user?: never; error: NextResponse }
+> {
+  const { user, error } = await requireDashboardRole(["ADMIN"]);
+  if (error) return { error };
+  return {
+    user,
+    session: {
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.roles[0]?.name ?? "ADMIN",
+    },
+  };
+}
+
+export { getDashboardPath };

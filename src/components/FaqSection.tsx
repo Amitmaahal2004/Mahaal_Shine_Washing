@@ -17,45 +17,48 @@ export function FaqSection({ faqs }: { faqs: FaqViewItem[] }) {
   return (
     <section
       id="faq"
-      className="border-b border-[#2A303A] bg-[#15181E] py-20 lg:py-28"
+      className="pahadi-aurora-bg border-b border-hairline bg-bg-secondary py-16 sm:py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-4xl px-5 sm:px-8">
-        <SectionHeading
-          eyebrow="FAQ"
-          title="Answers before you roll in."
-          description="Quick details on bay timings, vehicle pricing tiers, ceramic coating cure cycles, and live tracking."
-          align="center"
-        />
+      <div className="site-container">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:sticky lg:top-28 lg:self-start lg:col-span-4">
+            <SectionHeading
+              eyebrow="FAQ"
+              title="Answers before you roll in."
+              description="Quick details on bay timings, vehicle pricing tiers, ceramic coating cure cycles, and live tracking."
+            />
+          </div>
 
-        <div className="mt-12 divide-y divide-[#2A303A] rounded-xl border border-[#2A303A] bg-[#101114]">
-          {faqs.map((faq) => {
-            const isOpen = openId === faq.id;
-            return (
-              <div key={faq.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : faq.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left transition-colors hover:bg-[#1C2027]/40"
-                >
-                  <span className="font-display text-base font-medium text-white sm:text-lg">
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      "h-5 w-5 shrink-0 text-[#1677FF] transition-transform duration-200",
-                      isOpen && "rotate-180"
-                    )}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-6 pb-6 text-sm leading-relaxed text-[#C5CBD3]">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface-alt surface-shadow lg:col-span-8">
+            {faqs.map((faq) => {
+              const isOpen = openId === faq.id;
+              return (
+                <div key={faq.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(isOpen ? null : faq.id)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-surface-hover/50 sm:gap-6 sm:px-6"
+                  >
+                    <span className="font-display text-base font-medium text-fg-primary sm:text-lg">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-5 w-5 shrink-0 text-accent-text transition-transform duration-200",
+                        isOpen && "rotate-180"
+                      )}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-6 text-sm leading-relaxed text-fg-secondary sm:px-6">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

@@ -1,18 +1,18 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: maahal-syndicate-postgres
+    container_name: Mahaal-syndicate-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: maahal_syndicate
-      POSTGRES_USER: maahal
+      POSTGRES_DB: Mahaal_syndicate
+      POSTGRES_USER: Mahaal
       POSTGRES_PASSWORD: change_me_in_production
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U maahal -d maahal_syndicate"]
+      test: ["CMD-SHELL", "pg_isready -U Mahaal -d Mahaal_syndicate"]
       interval: 5s
       timeout: 5s
       retries: 5

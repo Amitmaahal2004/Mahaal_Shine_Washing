@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { createBookingSchema } from "@/lib/validation";
 import {
   BookingConflictError,
@@ -44,6 +45,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
 
+    const currentUser = await getCurrentUser();
+    const isCustomerUser = currentUser?.accountType === "CUSTOMER";
+
     const booking = await createTransactionalBooking({
       customerName: parsed.data.customerName,
       mobile: parsed.data.mobile,
@@ -54,7 +58,10 @@ export async function POST(req: Request) {
       bookingDate: parsed.data.bookingDate,
       timeSlotId: parsed.data.timeSlotId,
       notes: parsed.data.notes,
-      source: "WEBSITE",
+      source: isCustomerUser ? "CUSTOMER_PORTAL" : "WEBSITE",
+      createdById: currentUser?.id ?? null,
+      linkedUserId: isCustomerUser ? currentUser.id : null,
+      actorRole: currentUser ? currentUser.roles[0]?.name ?? currentUser.accountType : "GUEST",
     });
 
     const settings = await getPublicSettings();

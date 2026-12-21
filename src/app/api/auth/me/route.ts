@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { getDashboardPath } from "@/lib/rbac";
 
 export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
+  const user = await getCurrentUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json({ admin: session });
+  return NextResponse.json({
+    user,
+    admin: user.dashboardType === "ADMIN" ? user : null,
+    redirectPath: getDashboardPath(user),
+  });
 }

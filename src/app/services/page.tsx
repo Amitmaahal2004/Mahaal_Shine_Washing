@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Services & Pricing",
   description:
-    "Explore every wash, deep interior cleaning, full detailing, engine bay, and ceramic coating service at Maahal SYNDICATE.",
+    "Explore every wash, deep interior cleaning, full detailing, engine bay, and ceramic coating service at Mahaal SYNDICATE.",
 };
 
 export default async function ServicesPage() {
@@ -26,16 +26,16 @@ export default async function ServicesPage() {
         phone={settings.phone}
         whatsappNumber={settings.whatsappNumber}
       />
-      <main className="pt-20">
-        <section className="border-b border-[#2A303A] bg-[#101114] py-16">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8">
-            <div className="text-[11px] font-semibold tracking-[0.26em] text-[#1677FF] uppercase">
+      <main className="pt-16 sm:pt-20">
+        <section className="pahadi-aurora-bg border-b border-hairline bg-bg-primary py-12 sm:py-16">
+          <div className="site-container">
+            <div className="text-[11px] font-semibold tracking-[0.26em] text-accent-text uppercase">
               Full Studio Menu
             </div>
-            <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-fg-primary sm:text-5xl">
               Detailing Services &amp; Rates
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#C5CBD3] sm:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-fg-secondary sm:text-base">
               Every service is tailored to your vehicle&apos;s size and paintwork inside our
               controlled detailing bays.
             </p>

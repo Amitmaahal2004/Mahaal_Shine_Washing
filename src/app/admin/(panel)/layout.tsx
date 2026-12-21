@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { getDashboardPath } from "@/lib/rbac";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +10,22 @@ export default async function AdminPanelLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getAdminSession();
-  if (!session) {
+  const user = await getCurrentUser();
+  if (!user) {
     redirect("/admin/login");
+  }
+  if (user.dashboardType !== "ADMIN" && !user.isSuperAdmin) {
+    redirect(getDashboardPath(user));
   }
 
   return (
-    <AdminShell adminName={session.name} adminEmail={session.email}>
+    <AdminShell
+      adminName={user.name}
+      adminEmail={user.email}
+      roleLabel={user.roles[0]?.name ?? user.accountType}
+      permissions={user.permissions}
+      isSuperAdmin={user.isSuperAdmin}
+    >
       {children}
     </AdminShell>
   );

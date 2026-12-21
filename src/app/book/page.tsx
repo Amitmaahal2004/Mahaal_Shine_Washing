@@ -30,16 +30,16 @@ export default async function BookPage({
         phone={settings.phone}
         whatsappNumber={settings.whatsappNumber}
       />
-      <main className="min-h-screen bg-[#101114] pt-28 pb-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="mb-10 max-w-2xl">
-            <div className="text-[11px] font-semibold tracking-[0.26em] text-[#1677FF] uppercase">
+      <main className="pahadi-aurora-bg min-h-screen bg-bg-primary pt-24 pb-20 sm:pt-28 sm:pb-24">
+        <div className="site-container">
+          <div className="mb-8 max-w-2xl sm:mb-10">
+            <div className="text-[11px] font-semibold tracking-[0.26em] text-accent-text uppercase">
               Online Bay Reservation
             </div>
-            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-fg-primary sm:text-5xl">
               Book Your Wash
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#C5CBD3] sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-fg-secondary sm:text-base">
               Quick 6-step reservation with live bay availability and zero advance fee.
             </p>
           </div>

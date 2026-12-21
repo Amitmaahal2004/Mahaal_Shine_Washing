@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requireAnyPermission } from "@/lib/auth";
 import { blockedDateSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requireAnyPermission(["bookings.manage", "settings.edit"]);
   if (error) return error;
 
   try {
@@ -22,8 +19,14 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const blockedDate = await prisma.blockedDate.create({
-      data: parsed.data,
+    const blockedDate = await prisma.blockedDate.create({ data: parsed.data });
+    await writeAuditLog({
+      user,
+      action: "BLOCKED_DATE_CREATED",
+      entityType: "BlockedDate",
+      entityId: blockedDate.id,
+      metadata: { date: blockedDate.date, reason: blockedDate.reason },
+      req,
     });
     return NextResponse.json({ blockedDate }, { status: 201 });
   } catch (err) {

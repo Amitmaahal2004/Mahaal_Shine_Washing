@@ -136,7 +136,6 @@ export function BookingWizard({
     [selectedService, carType]
   );
 
-  // Quick date chips for next 7 days
   const quickDates = useMemo(() => {
     const arr: Array<{ value: string; day: string; dateNum: string; month: string }> = [];
     const base = new Date(today + "T00:00:00");
@@ -149,7 +148,12 @@ export function BookingWizard({
       const val = `${y}-${m}-${dayNum}`;
       arr.push({
         value: val,
-        day: i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Intl.DateTimeFormat("en-IN", { weekday: "short" }).format(d),
+        day:
+          i === 0
+            ? "Today"
+            : i === 1
+            ? "Tomorrow"
+            : new Intl.DateTimeFormat("en-IN", { weekday: "short" }).format(d),
         dateNum: String(d.getDate()),
         month: new Intl.DateTimeFormat("en-IN", { month: "short" }).format(d),
       });
@@ -288,7 +292,6 @@ export function BookingWizard({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Booking could not be confirmed.");
-        // If slot filled up, refresh availability and bounce back to slot step
         if (res.status === 409 && /slot/i.test(data.error ?? "")) {
           await fetchAvailability(bookingDate);
           setStep(5);
@@ -311,66 +314,66 @@ export function BookingWizard({
   if (confirmation) {
     const { booking, whatsappUrl } = confirmation;
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-[#2A303A] bg-[#15181E] p-7 sm:p-10">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-hairline bg-surface p-6 surface-shadow sm:p-10">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-success-border bg-success-soft text-success-fg">
             <CheckCircle2 className="h-8 w-8" />
           </div>
-          <div className="mt-5 text-[11px] font-semibold tracking-[0.26em] text-emerald-400 uppercase">
+          <div className="mt-5 text-[11px] font-semibold tracking-[0.26em] text-success-fg uppercase">
             Booking Confirmed
           </div>
-          <h2 className="mt-2 font-display text-3xl font-bold text-white">
+          <h2 className="mt-2 font-display text-2xl font-bold text-fg-primary sm:text-3xl">
             Your detailing bay is reserved.
           </h2>
-          <p className="mt-2 max-w-md text-sm text-[#C5CBD3]">
+          <p className="mt-2 max-w-md text-sm text-fg-secondary">
             Save your Booking ID below to track live wash progress or share it directly
             with our concierge on WhatsApp.
           </p>
 
-          <div className="mt-6 rounded-xl border border-[#1677FF]/40 bg-[#1677FF]/10 px-6 py-4">
-            <div className="text-[10px] font-semibold tracking-[0.22em] text-[#66A8FF] uppercase">
+          <div className="mt-6 rounded-xl border border-accent-border bg-accent-soft px-6 py-4">
+            <div className="text-[10px] font-semibold tracking-[0.22em] text-accent-text uppercase">
               Unique Booking ID
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold tracking-wider text-white sm:text-3xl">
+            <div className="mt-1 font-mono text-2xl font-bold tracking-wider text-fg-primary sm:text-3xl">
               {booking.bookingCode}
             </div>
           </div>
         </div>
 
-        <dl className="mt-8 grid grid-cols-1 gap-4 rounded-xl border border-[#2A303A] bg-[#101114] p-6 text-sm sm:grid-cols-2">
+        <dl className="mt-8 grid grid-cols-1 gap-4 rounded-xl border border-hairline bg-surface-input p-5 text-sm sm:grid-cols-2 sm:p-6">
           <div>
-            <dt className="text-xs text-[#8F98A6]">Customer</dt>
-            <dd className="mt-0.5 font-medium text-white">{booking.customerName}</dd>
+            <dt className="text-xs text-fg-muted">Customer</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">{booking.customerName}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#8F98A6]">Mobile</dt>
-            <dd className="mt-0.5 font-medium text-white">{booking.mobile}</dd>
+            <dt className="text-xs text-fg-muted">Mobile</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">{booking.mobile}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#8F98A6]">Vehicle</dt>
-            <dd className="mt-0.5 font-medium text-white">
+            <dt className="text-xs text-fg-muted">Vehicle</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">
               {booking.carBrand} {booking.carModel} ({booking.carType})
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#8F98A6]">Service</dt>
-            <dd className="mt-0.5 font-medium text-white">{booking.serviceName}</dd>
+            <dt className="text-xs text-fg-muted">Service</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">{booking.serviceName}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#8F98A6]">Date</dt>
-            <dd className="mt-0.5 font-medium text-white">
+            <dt className="text-xs text-fg-muted">Date</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">
               {formatDateDisplay(booking.bookingDate)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#8F98A6]">Time Slot</dt>
-            <dd className="mt-0.5 font-medium text-white">{booking.timeSlotLabel}</dd>
+            <dt className="text-xs text-fg-muted">Time Slot</dt>
+            <dd className="mt-0.5 font-medium text-fg-primary">{booking.timeSlotLabel}</dd>
           </div>
-          <div className="border-t border-[#2A303A] pt-3 sm:col-span-2 flex items-center justify-between">
-            <dt className="text-xs font-medium text-[#C5CBD3] uppercase tracking-wider">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 sm:col-span-2">
+            <dt className="text-xs font-medium tracking-wider text-fg-secondary uppercase">
               Estimated Total (Pay at Studio)
             </dt>
-            <dd className="font-display text-2xl font-bold text-white">
+            <dd className="font-display text-2xl font-bold text-fg-primary">
               {booking.priceFormatted}
             </dd>
           </div>
@@ -381,25 +384,25 @@ export function BookingWizard({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-success px-5 py-3.5 text-sm font-semibold text-on-success transition-colors hover:bg-success-hover"
           >
             <MessageCircle className="h-4 w-4" />
             Send Details on WhatsApp
           </a>
           <Link
             href={`/track?code=${encodeURIComponent(booking.bookingCode)}&mobile=${encodeURIComponent(booking.mobile)}`}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF]"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
           >
             <Search className="h-4 w-4" />
             Track Live Status
           </Link>
         </div>
 
-        <div className="mt-4 flex items-center justify-between text-xs text-[#8F98A6]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-fg-muted">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 hover:text-white"
+            className="inline-flex items-center gap-1.5 hover:text-fg-primary"
           >
             <Printer className="h-3.5 w-3.5" />
             Print summary
@@ -412,7 +415,7 @@ export function BookingWizard({
               setTimeSlotId("");
               setNotes("");
             }}
-            className="font-medium text-[#C5CBD3] hover:text-white"
+            className="font-medium text-fg-secondary hover:text-fg-primary"
           >
             Book another vehicle
           </button>
@@ -422,11 +425,11 @@ export function BookingWizard({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       {/* Main Form Card */}
-      <div className="rounded-2xl border border-[#2A303A] bg-[#15181E] p-6 sm:p-8 lg:col-span-8">
+      <div className="rounded-2xl border border-hairline bg-surface p-5 surface-shadow sm:p-8 lg:col-span-8">
         {/* Step Progress Bar */}
-        <ol className="mb-8 grid grid-cols-6 gap-2 border-b border-[#2A303A] pb-6">
+        <ol className="mb-8 grid grid-cols-6 gap-1.5 border-b border-hairline pb-6 sm:gap-2">
           {STEPS.map((s) => {
             const done = step > s.num;
             const current = step === s.num;
@@ -448,20 +451,20 @@ export function BookingWizard({
                 >
                   <span
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
+                      "flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold transition-colors sm:h-9 sm:w-9",
                       done
-                        ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
+                        ? "border-success-border bg-success-soft text-success-fg"
                         : current
-                        ? "border-[#1677FF] bg-[#1677FF] text-white"
-                        : "border-[#2A303A] bg-[#101114] text-[#8F98A6]"
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-hairline bg-surface-input text-fg-muted"
                     )}
                   >
                     {done ? <Check className="h-4 w-4" /> : s.num}
                   </span>
                   <span
                     className={cn(
-                      "hidden text-[11px] font-medium sm:block",
-                      current ? "text-white" : done ? "text-[#C5CBD3]" : "text-[#8F98A6]"
+                      "hidden text-[11px] font-medium md:block",
+                      current ? "text-fg-primary" : done ? "text-fg-secondary" : "text-fg-muted"
                     )}
                   >
                     {s.title}
@@ -475,9 +478,9 @@ export function BookingWizard({
         {error && (
           <div
             role="alert"
-            className="mb-6 flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+            className="mb-6 flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-fg"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -498,10 +501,10 @@ export function BookingWizard({
         {step === 1 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-semibold text-white">
+              <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                 Who should we reserve the bay for?
               </h2>
-              <p className="mt-1 text-sm text-[#8F98A6]">
+              <p className="mt-1 text-sm text-fg-muted">
                 We&apos;ll link your Booking ID and live tracking updates to this mobile number.
               </p>
             </div>
@@ -509,7 +512,7 @@ export function BookingWizard({
               <div>
                 <label
                   htmlFor="booking-name"
-                  className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                  className="mb-2 block text-xs font-medium text-fg-secondary"
                 >
                   Customer Name *
                 </label>
@@ -520,13 +523,13 @@ export function BookingWizard({
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g., Rohan Deshmukh"
                   autoComplete="name"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor="booking-mobile"
-                  className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                  className="mb-2 block text-xs font-medium text-fg-secondary"
                 >
                   Mobile Number *
                 </label>
@@ -537,7 +540,7 @@ export function BookingWizard({
                   onChange={(e) => setMobile(e.target.value)}
                   placeholder="e.g., 98450 12345"
                   autoComplete="tel"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
@@ -548,15 +551,15 @@ export function BookingWizard({
         {step === 2 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-semibold text-white">
+              <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                 Select your vehicle type &amp; model.
               </h2>
-              <p className="mt-1 text-sm text-[#8F98A6]">
+              <p className="mt-1 text-sm text-fg-muted">
                 Pricing adjusts accurately to your chassis tier.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-4">
               {CAR_TYPES.map((type) => (
                 <button
                   key={type.value}
@@ -565,20 +568,20 @@ export function BookingWizard({
                   className={cn(
                     "flex flex-col items-start rounded-xl border p-4 text-left transition-colors",
                     carType === type.value
-                      ? "border-[#1677FF] bg-[#1677FF]/12 text-white"
-                      : "border-[#2A303A] bg-[#101114] text-[#C5CBD3] hover:border-[#C5CBD3]/40"
+                      ? "border-accent bg-accent-soft text-fg-primary"
+                      : "border-hairline bg-surface-input text-fg-secondary hover:border-hairline-strong"
                   )}
                 >
                   <Car
                     className={cn(
                       "h-5 w-5",
-                      carType === type.value ? "text-[#1677FF]" : "text-[#8F98A6]"
+                      carType === type.value ? "text-accent-text" : "text-fg-muted"
                     )}
                   />
-                  <span className="mt-3 font-display text-sm font-semibold text-white">
+                  <span className="mt-3 font-display text-sm font-semibold text-fg-primary">
                     {type.label}
                   </span>
-                  <span className="mt-0.5 text-[11px] leading-snug text-[#8F98A6]">
+                  <span className="mt-0.5 text-[11px] leading-snug text-fg-muted">
                     {type.subtitle}
                   </span>
                 </button>
@@ -589,7 +592,7 @@ export function BookingWizard({
               <div>
                 <label
                   htmlFor="booking-brand"
-                  className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                  className="mb-2 block text-xs font-medium text-fg-secondary"
                 >
                   Car Brand *
                 </label>
@@ -600,7 +603,7 @@ export function BookingWizard({
                   value={carBrand}
                   onChange={(e) => setCarBrand(e.target.value)}
                   placeholder="e.g., BMW, Porsche, Hyundai"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
                 />
                 <datalist id="car-brand-suggestions">
                   {POPULAR_CAR_BRANDS.map((brand) => (
@@ -611,7 +614,7 @@ export function BookingWizard({
               <div>
                 <label
                   htmlFor="booking-model"
-                  className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                  className="mb-2 block text-xs font-medium text-fg-secondary"
                 >
                   Car Model *
                 </label>
@@ -621,7 +624,7 @@ export function BookingWizard({
                   value={carModel}
                   onChange={(e) => setCarModel(e.target.value)}
                   placeholder="e.g., M340i, Panamera, Creta"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
@@ -632,15 +635,16 @@ export function BookingWizard({
         {step === 3 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-semibold text-white">
+              <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                 Choose your washing or detailing service.
               </h2>
-              <p className="mt-1 text-sm text-[#8F98A6]">
-                Showing live pricing for <span className="font-semibold text-white">{carType}</span> vehicles.
+              <p className="mt-1 text-sm text-fg-muted">
+                Showing live pricing for{" "}
+                <span className="font-semibold text-fg-primary">{carType}</span> vehicles.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {services.map((svc) => {
                 const selected = svc.id === serviceId;
                 const price = getServicePriceForCarType(svc, carType);
@@ -652,28 +656,28 @@ export function BookingWizard({
                     className={cn(
                       "flex flex-col justify-between rounded-xl border p-4 text-left transition-colors",
                       selected
-                        ? "border-[#1677FF] bg-[#1677FF]/12"
-                        : "border-[#2A303A] bg-[#101114] hover:border-[#C5CBD3]/40"
+                        ? "border-accent bg-accent-soft"
+                        : "border-hairline bg-surface-input hover:border-hairline-strong"
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="font-display text-base font-semibold text-white">
+                      <span className="font-display text-base font-semibold text-fg-primary">
                         {svc.name}
                       </span>
-                      <span className="shrink-0 font-display text-base font-bold text-white">
+                      <span className="shrink-0 font-display text-base font-bold text-fg-primary">
                         {formatCurrency(price, currencySymbol, currencyCode)}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#8F98A6]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-muted">
                       {svc.shortDescription}
                     </p>
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-[#C5CBD3]">
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-fg-secondary">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-[#1677FF]" />
+                        <Clock className="h-3 w-3 text-accent-text" />
                         {formatDuration(svc.durationMinutes)}
                       </span>
                       {selected && (
-                        <span className="font-semibold text-[#1677FF]">Selected</span>
+                        <span className="font-semibold text-accent-text">Selected</span>
                       )}
                     </div>
                   </button>
@@ -687,15 +691,15 @@ export function BookingWizard({
         {step === 4 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-semibold text-white">
+              <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                 Pick your preferred booking date.
               </h2>
-              <p className="mt-1 text-sm text-[#8F98A6]">
+              <p className="mt-1 text-sm text-fg-muted">
                 Availability updates instantly as you switch dates.
               </p>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-7">
               {quickDates.map((d) => {
                 const active = bookingDate === d.value;
                 return (
@@ -706,11 +710,11 @@ export function BookingWizard({
                     className={cn(
                       "flex flex-col items-center rounded-xl border px-2 py-3 transition-colors",
                       active
-                        ? "border-[#1677FF] bg-[#1677FF] text-white"
-                        : "border-[#2A303A] bg-[#101114] text-[#C5CBD3] hover:border-[#C5CBD3]/40"
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-hairline bg-surface-input text-fg-secondary hover:border-hairline-strong"
                     )}
                   >
-                    <span className="text-[10px] font-medium uppercase tracking-wider opacity-80">
+                    <span className="text-[10px] font-medium tracking-wider uppercase opacity-80">
                       {d.day}
                     </span>
                     <span className="mt-1 font-display text-xl font-bold">{d.dateNum}</span>
@@ -723,7 +727,7 @@ export function BookingWizard({
             <div>
               <label
                 htmlFor="booking-date"
-                className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                className="mb-2 block text-xs font-medium text-fg-secondary"
               >
                 Or select a later date
               </label>
@@ -733,12 +737,12 @@ export function BookingWizard({
                 min={today}
                 value={bookingDate}
                 onChange={(e) => setBookingDate(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white focus:border-[#1677FF] focus:outline-none"
+                className="w-full max-w-xs rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary focus:border-accent focus:outline-none"
               />
             </div>
 
             {isBlocked && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <div className="rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning-fg">
                 Studio is closed on {formatDateDisplay(bookingDate)} ({blockedReason ?? "Maintenance"}). Please choose another date.
               </div>
             )}
@@ -748,14 +752,14 @@ export function BookingWizard({
         {/* Step 5: Available Time Slot */}
         {step === 5 && (
           <div className="space-y-6">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl font-semibold text-white">
+                <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                   Choose an available time slot.
                 </h2>
-                <p className="mt-1 text-sm text-[#8F98A6]">
+                <p className="mt-1 text-sm text-fg-muted">
                   Live bay capacity for{" "}
-                  <span className="font-medium text-white">
+                  <span className="font-medium text-fg-primary">
                     {formatDateDisplay(bookingDate)}
                   </span>
                 </p>
@@ -763,23 +767,23 @@ export function BookingWizard({
               <button
                 type="button"
                 onClick={() => fetchAvailability(bookingDate)}
-                className="shrink-0 rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-1.5 text-xs font-medium text-[#C5CBD3] hover:border-[#1677FF] hover:text-white"
+                className="shrink-0 rounded-lg border border-hairline bg-surface-input px-3 py-1.5 text-xs font-medium text-fg-secondary transition-colors hover:border-accent hover:text-fg-primary"
               >
                 Refresh
               </button>
             </div>
 
             {slotsLoading ? (
-              <div className="flex items-center justify-center py-12 text-sm text-[#C5CBD3]">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#1677FF]" />
+              <div className="flex items-center justify-center py-12 text-sm text-fg-secondary">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent-text" />
                 Checking live bay availability...
               </div>
             ) : isBlocked ? (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-5 text-sm text-amber-200">
+              <div className="rounded-lg border border-warning-border bg-warning-soft p-5 text-sm text-warning-fg">
                 Studio is closed on this date ({blockedReason}). Please go back and select another date.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                 {slots.map((slot) => {
                   const active = timeSlotId === slot.id;
                   return (
@@ -791,22 +795,22 @@ export function BookingWizard({
                       className={cn(
                         "flex flex-col items-start rounded-xl border p-4 text-left transition-colors",
                         !slot.available
-                          ? "cursor-not-allowed border-[#2A303A]/60 bg-[#101114]/50 opacity-50"
+                          ? "cursor-not-allowed border-hairline/70 bg-surface-input/50 opacity-55"
                           : active
-                          ? "border-[#1677FF] bg-[#1677FF]/15 text-white"
-                          : "border-[#2A303A] bg-[#101114] text-[#C5CBD3] hover:border-[#1677FF]/60"
+                          ? "border-accent bg-accent-soft-strong text-fg-primary"
+                          : "border-hairline bg-surface-input text-fg-secondary hover:border-accent"
                       )}
                     >
-                      <span className="font-display text-lg font-semibold text-white">
+                      <span className="font-display text-lg font-semibold text-fg-primary">
                         {slot.label}
                       </span>
                       <span className="mt-1 text-xs">
                         {!slot.available ? (
-                          <span className="text-rose-400">
+                          <span className="text-danger-fg">
                             {slot.isPast ? "Time passed" : "Fully booked"}
                           </span>
                         ) : (
-                          <span className="text-emerald-400">
+                          <span className="text-success-fg">
                             {slot.remaining} {slot.remaining === 1 ? "bay" : "bays"} available
                           </span>
                         )}
@@ -823,42 +827,42 @@ export function BookingWizard({
         {step === 6 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-semibold text-white">
+              <h2 className="font-display text-xl font-semibold text-fg-primary sm:text-2xl">
                 Review &amp; confirm booking.
               </h2>
-              <p className="mt-1 text-sm text-[#8F98A6]">
+              <p className="mt-1 text-sm text-fg-muted">
                 Add any special notes (existing PPF, matte paint, pet hair, stain spots) before confirming.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#2A303A] bg-[#101114] p-5 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-hairline bg-surface-input p-5 text-sm sm:grid-cols-2">
               <div>
-                <div className="text-xs text-[#8F98A6]">Customer</div>
-                <div className="mt-0.5 font-medium text-white">{customerName}</div>
-                <div className="text-xs text-[#C5CBD3]">{mobile}</div>
+                <div className="text-xs text-fg-muted">Customer</div>
+                <div className="mt-0.5 font-medium text-fg-primary">{customerName}</div>
+                <div className="text-xs text-fg-secondary">{mobile}</div>
               </div>
               <div>
-                <div className="text-xs text-[#8F98A6]">Vehicle</div>
-                <div className="mt-0.5 font-medium text-white">
+                <div className="text-xs text-fg-muted">Vehicle</div>
+                <div className="mt-0.5 font-medium text-fg-primary">
                   {carBrand} {carModel}
                 </div>
-                <div className="text-xs text-[#C5CBD3]">{carType}</div>
+                <div className="text-xs text-fg-secondary">{carType}</div>
               </div>
               <div>
-                <div className="text-xs text-[#8F98A6]">Service</div>
-                <div className="mt-0.5 font-medium text-white">
+                <div className="text-xs text-fg-muted">Service</div>
+                <div className="mt-0.5 font-medium text-fg-primary">
                   {selectedService?.name}
                 </div>
-                <div className="text-xs text-[#C5CBD3]">
+                <div className="text-xs text-fg-secondary">
                   Est. {formatDuration(selectedService?.durationMinutes ?? 60)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#8F98A6]">Schedule</div>
-                <div className="mt-0.5 font-medium text-white">
+                <div className="text-xs text-fg-muted">Schedule</div>
+                <div className="mt-0.5 font-medium text-fg-primary">
                   {formatDateDisplay(bookingDate)}
                 </div>
-                <div className="text-xs text-[#C5CBD3]">
+                <div className="text-xs text-fg-secondary">
                   {selectedSlot?.label ?? "Selected slot"}
                 </div>
               </div>
@@ -867,7 +871,7 @@ export function BookingWizard({
             <div>
               <label
                 htmlFor="booking-notes"
-                className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+                className="mb-2 block text-xs font-medium text-fg-secondary"
               >
                 Additional Instructions (Optional)
               </label>
@@ -878,14 +882,14 @@ export function BookingWizard({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g., Ceramic-coated vehicle, please avoid harsh degreasers or focus on rear bumper tar spots."
-                className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+                className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
               />
             </div>
           </div>
         )}
 
         {/* Navigation Controls */}
-        <div className="mt-10 flex items-center justify-between border-t border-[#2A303A] pt-6">
+        <div className="mt-10 flex items-center justify-between gap-3 border-t border-hairline pt-6">
           <button
             type="button"
             onClick={() => {
@@ -893,7 +897,7 @@ export function BookingWizard({
               setStep((s) => Math.max(1, s - 1));
             }}
             disabled={step === 1 || submitting}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-2.5 text-sm font-medium text-[#C5CBD3] transition-colors hover:border-[#C5CBD3]/40 hover:text-white disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface-input px-4 py-2.5 text-sm font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg-primary disabled:opacity-40"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
@@ -903,7 +907,7 @@ export function BookingWizard({
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF]"
+              className="btn-pahadi inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold"
             >
               Continue
               <ArrowRight className="h-4 w-4" />
@@ -913,7 +917,7 @@ export function BookingWizard({
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF] disabled:opacity-60"
+              className="btn-pahadi inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold sm:px-7"
             >
               {submitting ? (
                 <>
@@ -931,56 +935,59 @@ export function BookingWizard({
         </div>
       </div>
 
-      {/* Live Summary Sidebar */}
+      {/* Live Jewel Summary Sidebar */}
       <aside className="lg:col-span-4">
-        <div className="sticky top-28 rounded-2xl border border-[#2A303A] bg-[#1C2027] p-6">
-          <div className="text-[11px] font-semibold tracking-[0.2em] text-[#1677FF] uppercase">
-            Live Booking Summary
-          </div>
-          <div className="mt-4 space-y-3 border-b border-[#2A303A] pb-5 text-sm">
-            <div className="flex justify-between gap-3">
-              <span className="text-[#8F98A6]">Vehicle Tier</span>
-              <span className="font-medium text-white">{carType}</span>
+        <div className="pahadi-jewel-panel sticky top-28 overflow-hidden rounded-2xl border border-banner-border elevated-shadow">
+          <div className="pahadi-trim-bar w-full" aria-hidden="true" />
+          <div className="p-5 sm:p-6">
+            <div className="text-[11px] font-bold tracking-[0.2em] text-banner-gold uppercase">
+              Live Booking Summary
             </div>
-            {(carBrand || carModel) && (
+            <div className="mt-4 space-y-3 border-b border-banner-border pb-5 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-[#8F98A6]">Vehicle</span>
-                <span className="text-right font-medium text-white">
-                  {carBrand} {carModel}
+                <span className="text-banner-fg-muted">Vehicle Tier</span>
+                <span className="font-medium text-banner-fg">{carType}</span>
+              </div>
+              {(carBrand || carModel) && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-banner-fg-muted">Vehicle</span>
+                  <span className="text-right font-medium text-banner-fg">
+                    {carBrand} {carModel}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between gap-3">
+                <span className="text-banner-fg-muted">Service</span>
+                <span className="text-right font-medium text-banner-fg">
+                  {selectedService?.name ?? "—"}
                 </span>
               </div>
-            )}
-            <div className="flex justify-between gap-3">
-              <span className="text-[#8F98A6]">Service</span>
-              <span className="text-right font-medium text-white">
-                {selectedService?.name ?? "—"}
-              </span>
+              <div className="flex justify-between gap-3">
+                <span className="text-banner-fg-muted">Date</span>
+                <span className="text-right font-medium text-banner-fg">
+                  {formatDateDisplay(bookingDate)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-banner-fg-muted">Time Slot</span>
+                <span className="font-medium text-banner-fg">
+                  {selectedSlot?.label ?? "Not selected"}
+                </span>
+              </div>
             </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[#8F98A6]">Date</span>
-              <span className="text-right font-medium text-white">
-                {formatDateDisplay(bookingDate)}
-              </span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[#8F98A6]">Time Slot</span>
-              <span className="font-medium text-white">
-                {selectedSlot?.label ?? "Not selected"}
-              </span>
-            </div>
-          </div>
 
-          <div className="mt-5 flex items-baseline justify-between">
-            <span className="text-xs font-medium tracking-wider text-[#C5CBD3] uppercase">
-              Estimated Total
-            </span>
-            <span className="font-display text-3xl font-bold text-white">
-              {formatCurrency(estimatedPrice, currencySymbol, currencyCode)}
-            </span>
+            <div className="mt-5 flex items-baseline justify-between gap-3">
+              <span className="text-xs font-medium tracking-wider text-banner-fg-secondary uppercase">
+                Estimated Total
+              </span>
+              <span className="font-display text-3xl font-bold text-banner-gold">
+                {formatCurrency(estimatedPrice, currencySymbol, currencyCode)}
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-banner-fg-muted">
+              No advance payment needed. Pay safely at the studio after inspecting your vehicle.
+            </p>
           </div>
-          <p className="mt-2 text-[11px] text-[#8F98A6]">
-            No advance payment needed. Pay safely at the studio after inspecting your vehicle.
-          </p>
         </div>
       </aside>
     </div>

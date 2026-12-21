@@ -49,6 +49,29 @@ export function normalizeMobile(input: string): string {
   return input.replace(/[^\d]/g, "");
 }
 
+export function getCanonicalMobile(input: string): string {
+  const digits = normalizeMobile(input);
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+export function getMobileLookupVariants(input: string): string[] {
+  const raw = normalizeMobile(input);
+  if (!raw) return [];
+  const canonical = getCanonicalMobile(raw);
+  const variants = new Set<string>([raw, canonical]);
+  if (canonical.length === 10) {
+    variants.add(`91${canonical}`);
+    variants.add(`0${canonical}`);
+  }
+  return Array.from(variants);
+}
+
 export function isValidMobile(input: string): boolean {
   const digits = normalizeMobile(input);
   return digits.length >= 10 && digits.length <= 15;
@@ -70,8 +93,9 @@ export function getTodayDateString(): string {
 export function formatDateDisplay(dateStr: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!match) return dateStr;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -127,7 +151,7 @@ export function buildWhatsAppBookingUrl(params: {
 }): string {
   const num = sanitizeWhatsappNumber(params.whatsappNumber);
   const message = [
-    `*Maahal SYNDICATE — Booking Confirmation*`,
+    `*Mahaal SYNDICATE — Booking Confirmation*`,
     ``,
     `Booking ID: *${params.bookingCode}*`,
     `Name: ${params.customerName}`,
@@ -145,7 +169,7 @@ export function buildWhatsAppBookingUrl(params: {
 export function buildWhatsAppGeneralUrl(whatsappNumber: string, text?: string): string {
   const num = sanitizeWhatsappNumber(whatsappNumber);
   const message =
-    text ?? "Hi Maahal SYNDICATE, I'd like to enquire about your detailing services and bay availability.";
+    text ?? "Hi Mahaal SYNDICATE, I'd like to enquire about your detailing services and bay availability.";
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 

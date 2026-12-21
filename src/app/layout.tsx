@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter } from "next/font/google";
 import { getPublicSettings } from "@/lib/data";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -18,10 +20,27 @@ const inter = Inter({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#101114",
+  themeColor: "#f2f7f6",
   width: "device-width",
   initialScale: 1,
 };
+
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem('maahal-theme');
+    var theme = saved === 'dark' ? 'dark' : 'light';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    root.style.colorScheme = theme;
+  } catch (e) {}
+})();
+`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicSettings();
@@ -34,6 +53,9 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.brandName}`,
     },
     description: settings.seoDescription,
+    keywords: settings.seoKeywords
+      ? settings.seoKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+      : undefined,
     openGraph: {
       type: "website",
       siteName: settings.brandName,
@@ -41,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.seoDescription,
       images: [
         {
-          url: "/images/hero-sedan.jpg",
+          url: settings.ogImageUrl || "/images/hero-sedan.jpg",
           width: 1600,
           height: 900,
           alt: `${settings.brandName} Luxury Automotive Detailing Studio`,
@@ -52,7 +74,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: settings.seoTitle,
       description: settings.seoDescription,
-      images: ["/images/hero-sedan.jpg"],
+      images: [settings.ogImageUrl || "/images/hero-sedan.jpg"],
     },
     robots: {
       index: true,
@@ -67,9 +89,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-[#101114] text-white antialiased">
-        {children}
+    <html
+      lang="en"
+      data-theme="light"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      className={`${spaceGrotesk.variable} ${inter.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-bg-primary text-fg-primary antialiased">
+        <ThemeProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

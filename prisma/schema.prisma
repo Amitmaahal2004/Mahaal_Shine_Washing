@@ -7,6 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Legacy AdminUser kept intact so existing data is never dropped during push
 model AdminUser {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -18,29 +19,202 @@ model AdminUser {
   updatedAt    DateTime  @updatedAt
 }
 
-model Service {
+// ============================================================
+// Multi-Role Authentication, RBAC, Sessions & Audit System
+// ============================================================
+
+model User {
+  id               String               @id @default(cuid())
+  email            String               @unique
+  mobile           String?              @unique
+  name             String
+  passwordHash     String
+  accountType      String               @default("CUSTOMER") // ADMIN | STAFF | CUSTOMER
+  avatarUrl        String?
+  isActive         Boolean              @default(true)
+  isBlocked        Boolean              @default(false)
+  blockReason      String?
+  emailVerified    Boolean              @default(false)
+  emailVerifyToken String?
+  termsAcceptedAt  DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  userRoles           UserRole[]
+  userPermissions     UserPermission[]
+  staffProfile        StaffProfile?
+  customerProfile     Customer?
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  staffAssignments    StaffAssignment[]    @relation("StaffMemberAssignments")
+  assignmentsMade     StaffAssignment[]    @relation("AssignedByUser")
+  bookingsCreated     Booking[]            @relation("BookingCreatedBy")
+  statusChanges       BookingStatusHistory[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  recordedPayments    Payment[]
+
+  @@index([accountType, isActive])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Role {
+  id            String           @id @default(cuid())
+  slug          String           @unique
+  name          String
+  description   String           @default("")
+  dashboardType String           @default("STAFF") // ADMIN | STAFF | CUSTOMER
+  isSystem      Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@index([dashboardType])
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique // e.g. bookings.view, financial_data.export
+  module      String           // dashboard, bookings, customers, services, staff, website_content, gallery, testimonials, reports, financial_data, settings, invoices
+  action      String           // view, create, edit, delete, export, manage
+  description String           @default("")
+  createdAt   DateTime         @default(now())
+
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model UserPermission {
+  userId       String
+  permissionId String
+  effect       String     @default("ALLOW") // ALLOW | DENY
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipAddress  String?
+  rememberMe Boolean   @default(false)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model StaffProfile {
   id               String    @id @default(cuid())
-  slug             String    @unique
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeCode     String    @unique
+  title            String    @default("Detailing Specialist")
+  department       String    @default("Detailing Bay")
+  phone            String?
+  emergencyContact String?
+  salary           Int?
+  joinedAt         DateTime  @default(now())
+  bio              String?
+  skills           String    @default("[]")
+  isAvailable      Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@map("staff_profiles")
+}
+
+// ============================================================
+// Core Detailing Studio Models (Preserved + Extended)
+// ============================================================
+
+model Service {
+  id               String           @id @default(cuid())
+  slug             String           @unique
   name             String
   shortDescription String
   description      String
-  category         String    @default("WASH")
+  category         String           @default("WASH")
   imageUrl         String
-  durationMinutes  Int       @default(60)
-  highlights       String    @default("[]")
+  durationMinutes  Int              @default(60)
+  highlights       String           @default("[]")
   priceHatchback   Int
   priceSedan       Int
   priceSuv         Int
   priceLuxury      Int
-  isFeatured       Boolean   @default(false)
-  isActive         Boolean   @default(true)
-  sortOrder        Int       @default(0)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  isFeatured       Boolean          @default(false)
+  isActive         Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
   bookings         Booking[]
+  pricingTiers     ServicePricing[]
 
   @@index([isActive, sortOrder])
   @@index([category])
+}
+
+model ServicePricing {
+  id              String   @id @default(cuid())
+  serviceId       String
+  service         Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  carType         String   // HATCHBACK | SEDAN | SUV | LUXURY
+  price           Int
+  durationMinutes Int      @default(60)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([serviceId, carType])
+  @@index([serviceId])
+  @@map("service_pricing")
 }
 
 model TimeSlot {
@@ -66,48 +240,158 @@ model BlockedDate {
 }
 
 model Customer {
-  id        String    @id @default(cuid())
-  name      String
-  mobile    String    @unique
-  email     String?
-  notes     String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  bookings  Booking[]
+  id           String    @id @default(cuid())
+  userId       String?   @unique
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name         String
+  mobile       String    @unique
+  email        String?
+  address      String?
+  vehicleNotes String?
+  notes        String?
+  isBlocked    Boolean   @default(false)
+  blockReason  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+  invoices     Invoice[]
 
   @@index([createdAt])
+  @@index([email])
 }
 
 model Booking {
-  id            String              @id @default(cuid())
-  bookingCode   String              @unique
-  customerId    String
-  customer      Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  customerName  String
-  mobile        String
-  carBrand      String
-  carModel      String
-  carType       String
-  serviceId     String
-  service       Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  serviceName   String
-  servicePrice  Int
-  bookingDate   String
-  timeSlotId    String
-  timeSlot      TimeSlot            @relation(fields: [timeSlotId], references: [id], onDelete: Restrict)
-  timeSlotLabel String
-  notes         String?
-  status        String              @default("PENDING")
-  source        String              @default("WEBSITE")
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  notifications AdminNotification[]
+  id             String                 @id @default(cuid())
+  bookingCode    String                 @unique
+  customerId     String
+  customer       Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerName   String
+  mobile         String
+  carBrand       String
+  carModel       String
+  carType        String
+  serviceId      String
+  service        Service                @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceName    String
+  servicePrice   Int
+  bookingDate    String
+  timeSlotId     String
+  timeSlot       TimeSlot               @relation(fields: [timeSlotId], references: [id], onDelete: Restrict)
+  timeSlotLabel  String
+  notes          String?
+  staffNotes     String?
+  beforePhotoUrl String?
+  afterPhotoUrl  String?
+  cancelReason   String?
+  cancelledAt    DateTime?
+  paymentStatus  String                 @default("UNPAID") // UNPAID | PARTIAL | PAID | REFUNDED
+  status         String                 @default("PENDING")
+  source         String                 @default("WEBSITE")
+  createdById    String?
+  createdBy      User?                  @relation("BookingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  notifications      AdminNotification[]
+  appNotifications   Notification[]
+  statusHistory      BookingStatusHistory[]
+  staffAssignments   StaffAssignment[]
+  invoice            Invoice?
+  payments           Payment[]
 
   @@index([bookingDate, timeSlotId, status])
   @@index([bookingDate, status])
   @@index([mobile, bookingCode])
+  @@index([customerId, bookingDate])
   @@index([status])
+  @@index([paymentStatus])
   @@index([createdAt])
+}
+
+model BookingStatusHistory {
+  id            String   @id @default(cuid())
+  bookingId     String
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  changedById   String?
+  changedBy     User?    @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  changedByRole String   @default("SYSTEM")
+  note          String?
+  createdAt     DateTime @default(now())
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model StaffAssignment {
+  id           String    @id @default(cuid())
+  bookingId    String
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  staffUserId  String
+  staffUser    User      @relation("StaffMemberAssignments", fields: [staffUserId], references: [id], onDelete: Cascade)
+  assignedById String?
+  assignedBy   User?     @relation("AssignedByUser", fields: [assignedById], references: [id], onDelete: SetNull)
+  roleInJob    String    @default("Lead Detailer")
+  status       String    @default("ASSIGNED") // ASSIGNED | IN_PROGRESS | COMPLETED | REMOVED
+  notes        String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([bookingId, staffUserId])
+  @@index([staffUserId, status])
+  @@index([bookingId])
+  @@map("staff_assignments")
+}
+
+model Invoice {
+  id             String    @id @default(cuid())
+  invoiceNumber  String    @unique
+  bookingId      String    @unique
+  booking        Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  subtotal       Int
+  taxRate        Float     @default(0)
+  taxAmount      Int       @default(0)
+  discountAmount Int       @default(0)
+  totalAmount    Int
+  status         String    @default("UNPAID") // UNPAID | PARTIAL | PAID | VOID
+  issuedAt       DateTime  @default(now())
+  dueAt          DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  payments Payment[]
+
+  @@index([customerId, status])
+  @@index([status, issuedAt])
+  @@map("invoices")
+}
+
+model Payment {
+  id           String   @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount       Int
+  method       String   @default("CASH") // CASH | UPI | CARD | BANK_TRANSFER
+  status       String   @default("COMPLETED") // PENDING | COMPLETED | FAILED | REFUNDED
+  referenceNo  String?
+  notes        String?
+  recordedById String?
+  recordedBy   User?    @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  paidAt       DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([invoiceId])
+  @@index([bookingId])
+  @@index([status, paidAt])
+  @@map("payments")
 }
 
 model AdminNotification {
@@ -120,6 +404,46 @@ model AdminNotification {
   createdAt DateTime @default(now())
 
   @@index([isRead, createdAt])
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetRole String?   // ADMIN | STAFF | CUSTOMER | ALL
+  bookingId  String?
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  type       String    @default("ANNOUNCEMENT") // NEW_BOOKING | CONFIRMED | CANCELLED | STAFF_ASSIGNED | WASH_STARTED | WASH_COMPLETED | PASSWORD_RESET | ANNOUNCEMENT
+  channel    String    @default("IN_APP") // IN_APP | EMAIL | WHATSAPP
+  title      String
+  message    String
+  isRead     Boolean   @default(false)
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@index([targetRole, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail  String?
+  userRole   String   @default("SYSTEM")
+  action     String
+  entityType String
+  entityId   String?
+  metadata   String   @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
 
 model GalleryItem {
@@ -167,26 +491,73 @@ model FaqItem {
   @@index([isActive, sortOrder])
 }
 
+model WebsiteSection {
+  id        String   @id @default(cuid())
+  key       String   @unique // hero | about | services | pricing | why_choose | how_it_works | reviews | gallery | faq | contact
+  label     String
+  isEnabled Boolean  @default(true)
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([isEnabled, sortOrder])
+  @@map("website_sections")
+}
+
 model SiteSetting {
-  id             Int      @id @default(1)
-  brandName      String   @default("Maahal SYNDICATE")
-  brandTagline   String   @default("Precision Automotive Detailing Studio")
-  phone          String   @default("+91 98200 45120")
-  whatsappNumber String   @default("919820045120")
-  email          String   @default("concierge@maahalsyndicate.com")
-  addressLine1   String   @default("Unit 14, Obsidian Trade Park, 100 Feet Road")
-  addressLine2   String   @default("Indiranagar, Bengaluru")
-  cityStatePin   String   @default("Karnataka 560038")
-  mapsEmbedUrl   String   @default("https://www.openstreetmap.org/export/embed.html?bbox=77.6300%2C12.9640%2C77.6520%2C12.9820&layer=mapnik&marker=12.9716%2C77.6412")
-  mapsLinkUrl    String   @default("https://maps.google.com/?q=100+Feet+Road+Indiranagar+Bengaluru")
-  businessHours  String   @default("Mon – Sun: 08:30 AM – 08:30 PM")
-  currencyCode   String   @default("INR")
-  currencySymbol String   @default("₹")
-  instagramUrl   String   @default("https://instagram.com/maahalsyndicate")
-  youtubeUrl     String   @default("https://youtube.com/@maahalsyndicate")
-  facebookUrl    String   @default("https://facebook.com/maahalsyndicate")
-  seoTitle       String   @default("Maahal SYNDICATE — Premium Car Wash & Automotive Detailing Studio")
-  seoDescription String   @default("Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.")
-  heroVideoUrl   String?
-  updatedAt      DateTime @updatedAt
+  id                           Int      @id @default(1)
+  brandName                    String   @default("Mahaal SYNDICATE")
+  brandTagline                 String   @default("Precision Automotive Detailing Studio")
+  logoUrl                      String?
+  faviconUrl                   String?
+  phone                        String   @default("+91 6230602387")
+  whatsappNumber               String   @default("916230602387")
+  email                        String   @default("concierge@Mahaalsyndicate.com")
+  addressLine1                 String   @default("Unit 14, Obsidian Trade Park, 100 Feet Road")
+  addressLine2                 String   @default("Indiranagar, Bengaluru")
+  cityStatePin                 String   @default("Karnataka 560038")
+  mapsEmbedUrl                 String   @default("https://www.openstreetmap.org/export/embed.html?bbox=77.6300%2C12.9640%2C77.6520%2C12.9820&layer=mapnik&marker=12.9716%2C77.6412")
+  mapsLinkUrl                  String   @default("https://maps.google.com/?q=100+Feet+Road+Indiranagar+Bengaluru")
+  businessHours                String   @default("Mon – Sun: 08:30 AM – 08:30 PM")
+  currencyCode                 String   @default("INR")
+  currencySymbol               String   @default("₹")
+  instagramUrl                 String   @default("https://instagram.com/Mahaalsyndicate")
+  youtubeUrl                   String   @default("https://youtube.com/@Mahaalsyndicate")
+  facebookUrl                  String   @default("https://facebook.com/Mahaalsyndicate")
+  seoTitle                     String   @default("Mahaal SYNDICATE — Premium Car Wash & Automotive Detailing Studio")
+  seoDescription               String   @default("Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.")
+  seoKeywords                  String   @default("car wash, automotive detailing, ceramic coating, paint correction, snow foam wash")
+  ogImageUrl                   String   @default("/images/hero-sedan.jpg")
+  heroVideoUrl                 String?
+  heroImageUrl                 String   @default("/images/hero-sedan.jpg")
+  heroEyebrow                  String?
+  heroTitleLine1               String   @default("Your Car Deserves")
+  heroTitleLine2               String   @default("the Best.")
+  heroSubtitle                 String   @default("Himalayan Craft. Showroom Precision.")
+  heroDescription              String   @default("From contactless snow-foam washes to surgical paint correction and 9H ceramic armour — reserve your dedicated detailing bay online in under 30 seconds.")
+  heroPrimaryCtaLabel          String   @default("Book Your Wash")
+  heroPrimaryCtaHref           String   @default("/book")
+  heroSecondaryCtaLabel        String   @default("Explore Services")
+  heroSecondaryCtaHref         String   @default("#services")
+  aboutEyebrow                 String   @default("About Maahal Syndicate")
+  aboutTitle                   String   @default("Built like a motorsport studio, powered by Pahadi pride.")
+  aboutDescription             String   @default("Every surface on a modern vehicle—soft clear coat, perforated leather, anodized trim, carbon fiber, and PPF—demands dedicated chemistry and disciplined technique. Maahal SYNDICATE replaces rushed washes with repeatable studio craft.")
+  aboutImageUrl                String   @default("/images/studio-wide.jpg")
+  aboutHighlightsJson          String   @default("[]")
+  aboutStatsJson               String   @default("[]")
+  whyChooseEyebrow             String   @default("Why Choose Us")
+  whyChooseTitle               String   @default("Standards designed for discerning owners.")
+  whyChooseDescription         String   @default("Five disciplined pillars behind every vehicle that rolls out under our overhead inspection lights.")
+  whyChooseJson                String   @default("[]")
+  navLinksJson                 String   @default("[]")
+  footerDescription            String   @default("Engineered wash processes, optical LED inspection bays, and bespoke paint protection crafted with unmistakable Himalayan pride.")
+  footerCopyright              String?
+  taxEnabled                   Boolean  @default(true)
+  taxLabel                     String   @default("GST")
+  taxRatePercent               Float    @default(18)
+  invoicePrefix                String   @default("INV")
+  invoiceTerms                 String   @default("Payment due upon vehicle inspection and handover at studio.")
+  defaultBayCapacity           Int      @default(2)
+  emailNotificationsEnabled    Boolean  @default(false)
+  whatsappNotificationsEnabled Boolean  @default(true)
+  updatedAt                    DateTime @updatedAt
 }

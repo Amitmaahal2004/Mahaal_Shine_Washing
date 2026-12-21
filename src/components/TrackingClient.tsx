@@ -113,13 +113,13 @@ export function TrackingClient({
     <div className="space-y-8">
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#2A303A] bg-[#15181E] p-6 sm:p-8"
+        className="rounded-2xl border border-hairline bg-surface p-5 surface-shadow sm:p-8"
       >
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 sm:items-end">
-          <div className="sm:col-span-5">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end">
+          <div className="md:col-span-5">
             <label
               htmlFor="track-code"
-              className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+              className="mb-2 block text-xs font-medium text-fg-secondary"
             >
               Booking ID
             </label>
@@ -130,13 +130,13 @@ export function TrackingClient({
               value={bookingCode}
               onChange={(e) => setBookingCode(e.target.value.toUpperCase())}
               placeholder="e.g., MS-2612-C5M3"
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 font-mono text-sm uppercase text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 font-mono text-sm uppercase text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
             />
           </div>
-          <div className="sm:col-span-4">
+          <div className="md:col-span-4">
             <label
               htmlFor="track-mobile"
-              className="mb-2 block text-xs font-medium text-[#C5CBD3]"
+              className="mb-2 block text-xs font-medium text-fg-secondary"
             >
               Registered Mobile Number
             </label>
@@ -147,14 +147,14 @@ export function TrackingClient({
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
               placeholder="e.g., 9845022332"
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-sm text-white placeholder-[#8F98A6]/60 focus:border-[#1677FF] focus:outline-none"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-4 py-3 text-sm text-fg-primary placeholder:text-fg-muted/65 focus:border-accent focus:outline-none"
             />
           </div>
-          <div className="sm:col-span-3">
+          <div className="md:col-span-3">
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -169,25 +169,25 @@ export function TrackingClient({
         {error && (
           <div
             role="alert"
-            className="mt-5 flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+            className="mt-5 flex items-center gap-2 rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-fg"
           >
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
       </form>
 
       {result && (
-        <div className="rounded-2xl border border-[#2A303A] bg-[#15181E] p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#2A303A] pb-6">
+        <div className="rounded-2xl border border-hairline bg-surface p-5 surface-shadow sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-6">
             <div>
-              <div className="font-mono text-xs text-[#8F98A6]">
+              <div className="font-mono text-xs text-fg-muted">
                 BOOKING #{result.booking.bookingCode}
               </div>
-              <h2 className="mt-1 font-display text-2xl font-bold text-white">
+              <h2 className="mt-1 font-display text-2xl font-bold text-fg-primary">
                 {result.booking.serviceName}
               </h2>
-              <p className="mt-1 text-sm text-[#C5CBD3]">
+              <p className="mt-1 text-sm text-fg-secondary">
                 {result.booking.customerName} &bull; {result.booking.carBrand}{" "}
                 {result.booking.carModel} ({result.booking.carType})
               </p>
@@ -207,15 +207,15 @@ export function TrackingClient({
 
           {/* Pipeline Stepper */}
           {result.booking.status === "CANCELLED" ? (
-            <div className="my-8 flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-5 text-sm text-rose-200">
-              <XCircle className="h-5 w-5 shrink-0 text-rose-400" />
+            <div className="my-8 flex items-center gap-3 rounded-xl border border-danger-border bg-danger-soft p-5 text-sm text-danger-fg">
+              <XCircle className="h-5 w-5 shrink-0" />
               <span>
                 This booking has been cancelled. Reach out on WhatsApp if you would like to reschedule.
               </span>
             </div>
           ) : (
             <div className="my-8">
-              <ol className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+              <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {PIPELINE.map((stage) => {
                   const completed = activeStep >= stage.stepIndex;
                   const current = activeStep === stage.stepIndex;
@@ -225,10 +225,10 @@ export function TrackingClient({
                       className={cn(
                         "rounded-xl border p-4 transition-colors",
                         current
-                          ? "border-[#1677FF] bg-[#1677FF]/12"
+                          ? "border-accent bg-accent-soft"
                           : completed
-                          ? "border-emerald-500/35 bg-emerald-500/8"
-                          : "border-[#2A303A] bg-[#101114]"
+                          ? "border-success-border bg-success-soft"
+                          : "border-hairline bg-surface-input"
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -236,22 +236,22 @@ export function TrackingClient({
                           className={cn(
                             "h-4 w-4 shrink-0",
                             current
-                              ? "text-[#1677FF]"
+                              ? "text-accent-text"
                               : completed
-                              ? "text-emerald-400"
-                              : "text-[#2A303A]"
+                              ? "text-success-fg"
+                              : "text-hairline-strong"
                           )}
                         />
                         <span
                           className={cn(
                             "text-xs font-semibold",
-                            completed ? "text-white" : "text-[#8F98A6]"
+                            completed ? "text-fg-primary" : "text-fg-muted"
                           )}
                         >
                           {stage.label}
                         </span>
                       </div>
-                      <p className="mt-2 text-[11px] leading-relaxed text-[#8F98A6]">
+                      <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">
                         {stage.description}
                       </p>
                     </li>
@@ -261,30 +261,30 @@ export function TrackingClient({
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 border-t border-[#2A303A] pt-6 sm:grid-cols-3">
-            <div className="flex items-center gap-3 rounded-lg bg-[#101114] p-4 border border-[#2A303A]">
-              <Calendar className="h-4 w-4 text-[#1677FF]" />
+          <div className="grid grid-cols-1 gap-4 border-t border-hairline pt-6 sm:grid-cols-3">
+            <div className="flex items-center gap-3 rounded-lg border border-hairline bg-surface-input p-4">
+              <Calendar className="h-4 w-4 shrink-0 text-accent-text" />
               <div>
-                <div className="text-[11px] text-[#8F98A6]">Date</div>
-                <div className="text-sm font-medium text-white">
+                <div className="text-[11px] text-fg-muted">Date</div>
+                <div className="text-sm font-medium text-fg-primary">
                   {formatDateDisplay(result.booking.bookingDate)}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-lg bg-[#101114] p-4 border border-[#2A303A]">
-              <Clock className="h-4 w-4 text-[#1677FF]" />
+            <div className="flex items-center gap-3 rounded-lg border border-hairline bg-surface-input p-4">
+              <Clock className="h-4 w-4 shrink-0 text-accent-text" />
               <div>
-                <div className="text-[11px] text-[#8F98A6]">Time Slot</div>
-                <div className="text-sm font-medium text-white">
+                <div className="text-[11px] text-fg-muted">Time Slot</div>
+                <div className="text-sm font-medium text-fg-primary">
                   {result.booking.timeSlotLabel}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-lg bg-[#101114] p-4 border border-[#2A303A]">
-              <Car className="h-4 w-4 text-[#1677FF]" />
+            <div className="flex items-center gap-3 rounded-lg border border-hairline bg-surface-input p-4">
+              <Car className="h-4 w-4 shrink-0 text-accent-text" />
               <div>
-                <div className="text-[11px] text-[#8F98A6]">Total Estimate</div>
-                <div className="font-display text-base font-bold text-white">
+                <div className="text-[11px] text-fg-muted">Total Estimate</div>
+                <div className="font-display text-base font-bold text-fg-primary">
                   {result.booking.priceFormatted}
                 </div>
               </div>
@@ -296,9 +296,9 @@ export function TrackingClient({
               href={result.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-[#1C2027] px-5 py-2.5 text-sm font-medium text-white hover:border-emerald-400"
+              className="inline-flex items-center gap-2 rounded-lg border border-success-border bg-surface-elevated px-5 py-2.5 text-sm font-medium text-fg-primary transition-colors hover:border-success"
             >
-              <MessageCircle className="h-4 w-4 text-emerald-400" />
+              <MessageCircle className="h-4 w-4 text-success-fg" />
               Message Concierge on WhatsApp
             </a>
           </div>

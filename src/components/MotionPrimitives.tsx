@@ -53,18 +53,31 @@ export function SectionHeading({
       }
     >
       <div
-        className={`mb-3 inline-flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.24em] text-[#1677FF] uppercase ${
+        className={`mb-3 inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.24em] text-accent-text uppercase ${
           align === "center" ? "justify-center" : ""
         }`}
       >
-        <span className="h-px w-6 bg-[#1677FF]" />
+        <span
+          className="h-2 w-2 shrink-0 rotate-45"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, var(--brass-bright) 0%, var(--accent) 100%)",
+          }}
+        />
+        <span
+          className="h-[2px] w-7 shrink-0 rounded-full"
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, var(--heritage-bright) 0%, var(--accent) 55%, var(--brass-bright) 100%)",
+          }}
+        />
         {eyebrow}
       </div>
-      <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+      <h2 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-[1.12] tracking-[-0.02em] text-fg-primary">
         {title}
       </h2>
       {description && (
-        <p className="mt-4 text-sm leading-relaxed text-[#C5CBD3] sm:text-base">
+        <p className="mt-4 text-sm leading-relaxed text-fg-secondary sm:text-base">
           {description}
         </p>
       )}

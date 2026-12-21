@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { testimonialSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("testimonials.edit");
   if (error) return error;
 
   try {
@@ -31,6 +28,13 @@ export async function PATCH(
       where: { id },
       data: parsed.data,
     });
+    await writeAuditLog({
+      user,
+      action: "TESTIMONIAL_UPDATED",
+      entityType: "Testimonial",
+      entityId: testimonial.id,
+      req,
+    });
     revalidatePath("/");
     return NextResponse.json({ testimonial });
   } catch (err) {
@@ -43,12 +47,19 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("testimonials.delete");
   if (error) return error;
 
   try {
     const { id } = await context.params;
     await prisma.testimonial.delete({ where: { id } });
+    await writeAuditLog({
+      user,
+      action: "TESTIMONIAL_DELETED",
+      entityType: "Testimonial",
+      entityId: id,
+      req,
+    });
     revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (err) {

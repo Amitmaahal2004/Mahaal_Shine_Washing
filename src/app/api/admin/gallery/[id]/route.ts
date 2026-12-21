@@ -1,20 +1,17 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { galleryItemSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("gallery.edit");
   if (error) return error;
 
   try {
@@ -31,6 +28,14 @@ export async function PATCH(
       where: { id },
       data: parsed.data,
     });
+    await writeAuditLog({
+      user,
+      action: "GALLERY_ITEM_UPDATED",
+      entityType: "GalleryItem",
+      entityId: item.id,
+      metadata: { title: item.title },
+      req,
+    });
     revalidatePath("/");
     return NextResponse.json({ item });
   } catch (err) {
@@ -43,12 +48,20 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("gallery.delete");
   if (error) return error;
 
   try {
     const { id } = await context.params;
-    await prisma.galleryItem.delete({ where: { id } });
+    const deleted = await prisma.galleryItem.delete({ where: { id } });
+    await writeAuditLog({
+      user,
+      action: "GALLERY_ITEM_DELETED",
+      entityType: "GalleryItem",
+      entityId: id,
+      metadata: { title: deleted.title },
+      req,
+    });
     revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (err) {

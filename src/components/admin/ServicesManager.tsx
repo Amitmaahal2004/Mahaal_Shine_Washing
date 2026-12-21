@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Loader2, Upload, AlertCircle } from "lucide-react";
 import { DEFAULT_IMAGES } from "@/lib/constants";
 import { cn, formatCurrency, formatDuration } from "@/lib/format";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface ServiceRecord {
   id: string;
@@ -48,6 +50,7 @@ export function ServicesManager({
   currencySymbol: string;
   currencyCode: string;
 }) {
+  const toast = useToast();
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +58,7 @@ export function ServicesManager({
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -175,15 +179,24 @@ export function ServicesManager({
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete "${name}"? Services linked to existing bookings cannot be deleted.`)) return;
+  const handleDelete = (id: string, name: string) => {
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     setError(null);
-    const res = await fetch(`/api/admin/services/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/services/${deleteTarget.id}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data.error ?? "Could not delete service.");
+      const msg = data.error ?? "Could not delete service.";
+      setError(msg);
+      toast.error("Delete failed", msg);
+      setDeleteTarget(null);
       return;
     }
+    toast.success("Service deleted", deleteTarget.name);
+    setDeleteTarget(null);
     await load();
   };
 
@@ -191,20 +204,20 @@ export function ServicesManager({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold tracking-[0.22em] text-[#1677FF] uppercase">
+          <div className="text-[11px] font-semibold tracking-[0.22em] text-accent-text uppercase">
             Dynamic Service Catalog
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white">
+          <h1 className="mt-1 font-display text-3xl font-bold text-fg-primary">
             Services &amp; Pricing
           </h1>
-          <p className="mt-1 text-sm text-[#8F98A6]">
+          <p className="mt-1 text-sm text-fg-muted">
             Update service descriptions, durations, and vehicle-tier rates instantly.
           </p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#2C86FF]"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Plus className="h-4 w-4" />
           Add Service
@@ -212,17 +225,17 @@ export function ServicesManager({
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-fg">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-[#2A303A] bg-[#15181E]">
+      <div className="overflow-hidden rounded-xl border border-hairline bg-surface surface-shadow">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] text-left text-xs">
             <thead>
-              <tr className="border-b border-[#2A303A] bg-[#1C2027]/70 text-[#C5CBD3] uppercase tracking-wider">
+              <tr className="border-b border-hairline bg-surface-elevated/80 tracking-wider text-fg-secondary uppercase">
                 <th className="px-5 py-3.5">Service</th>
                 <th className="px-3 py-3.5">Category</th>
                 <th className="px-3 py-3.5 text-right">Hatchback</th>
@@ -233,33 +246,33 @@ export function ServicesManager({
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2A303A]">
+            <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#8F98A6]">
+                  <td colSpan={8} className="py-12 text-center text-fg-muted">
                     Loading services...
                   </td>
                 </tr>
               ) : (
                 services.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#1C2027]/35">
+                  <tr key={s.id} className="hover:bg-surface-hover/40">
                     <td className="px-5 py-4">
-                      <div className="font-semibold text-white">{s.name}</div>
-                      <div className="text-[#8F98A6]">
+                      <div className="font-semibold text-fg-primary">{s.name}</div>
+                      <div className="text-fg-muted">
                         {formatDuration(s.durationMinutes)}
                       </div>
                     </td>
-                    <td className="px-3 py-4 text-[#C5CBD3]">{s.category}</td>
-                    <td className="px-3 py-4 text-right font-mono text-[#C5CBD3]">
+                    <td className="px-3 py-4 text-fg-secondary">{s.category}</td>
+                    <td className="whitespace-nowrap px-3 py-4 text-right font-mono text-fg-secondary">
                       {formatCurrency(s.priceHatchback, currencySymbol, currencyCode)}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono text-[#C5CBD3]">
+                    <td className="whitespace-nowrap px-3 py-4 text-right font-mono text-fg-secondary">
                       {formatCurrency(s.priceSedan, currencySymbol, currencyCode)}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono text-[#C5CBD3]">
+                    <td className="whitespace-nowrap px-3 py-4 text-right font-mono text-fg-secondary">
                       {formatCurrency(s.priceSuv, currencySymbol, currencyCode)}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono font-semibold text-white">
+                    <td className="whitespace-nowrap px-3 py-4 text-right font-mono font-semibold text-fg-primary">
                       {formatCurrency(s.priceLuxury, currencySymbol, currencyCode)}
                     </td>
                     <td className="px-3 py-4">
@@ -267,8 +280,8 @@ export function ServicesManager({
                         className={cn(
                           "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
                           s.isActive
-                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                            : "border-[#2A303A] bg-[#1C2027] text-[#8F98A6]"
+                            ? "border-success-border bg-success-soft text-success-fg"
+                            : "border-hairline bg-surface-elevated text-fg-muted"
                         )}
                       >
                         {s.isActive ? "Active" : "Hidden"}
@@ -279,14 +292,14 @@ export function ServicesManager({
                         <button
                           type="button"
                           onClick={() => openEdit(s)}
-                          className="rounded-lg border border-[#2A303A] p-2 text-[#C5CBD3] hover:border-[#1677FF] hover:text-white"
+                          className="rounded-lg border border-hairline p-2 text-fg-secondary hover:border-accent hover:text-fg-primary"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(s.id, s.name)}
-                          className="rounded-lg border border-[#2A303A] p-2 text-[#8F98A6] hover:border-rose-500/50 hover:text-rose-300"
+                          className="rounded-lg border border-hairline p-2 text-fg-muted hover:border-danger-border hover:text-danger-fg"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -301,19 +314,19 @@ export function ServicesManager({
       </div>
 
       {editingId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSave}
-            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#2A303A] bg-[#15181E] p-6 sm:p-8"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-hairline bg-surface p-5 elevated-shadow sm:p-8"
           >
-            <div className="flex items-center justify-between border-b border-[#2A303A] pb-4">
-              <h2 className="font-display text-xl font-bold text-white">
+            <div className="flex items-center justify-between border-b border-hairline pb-4">
+              <h2 className="font-display text-xl font-bold text-fg-primary">
                 {editingId === "NEW" ? "Add New Service" : "Edit Service"}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="rounded-lg border border-[#2A303A] p-2 text-[#C5CBD3]"
+                className="rounded-lg border border-hairline p-2 text-fg-secondary hover:text-fg-primary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -321,20 +334,20 @@ export function ServicesManager({
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Service Name</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Service Name</label>
                 <input
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Category</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Category</label>
                 <select
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 >
                   <option value="WASH">Signature Wash</option>
                   <option value="INTERIOR">Interior Care</option>
@@ -343,93 +356,93 @@ export function ServicesManager({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Duration (minutes)</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Duration (minutes)</label>
                 <input
                   type="number"
                   min={15}
                   required
                   value={form.durationMinutes}
                   onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Hatchback Price ({currencySymbol})</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Hatchback Price ({currencySymbol})</label>
                 <input
                   type="number"
                   min={1}
                   required
                   value={form.priceHatchback}
                   onChange={(e) => setForm({ ...form, priceHatchback: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Sedan Price ({currencySymbol})</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Sedan Price ({currencySymbol})</label>
                 <input
                   type="number"
                   min={1}
                   required
                   value={form.priceSedan}
                   onChange={(e) => setForm({ ...form, priceSedan: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">SUV Price ({currencySymbol})</label>
+                <label className="mb-1 block text-xs text-fg-secondary">SUV Price ({currencySymbol})</label>
                 <input
                   type="number"
                   min={1}
                   required
                   value={form.priceSuv}
                   onChange={(e) => setForm({ ...form, priceSuv: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Luxury Price ({currencySymbol})</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Luxury Price ({currencySymbol})</label>
                 <input
                   type="number"
                   min={1}
                   required
                   value={form.priceLuxury}
                   onChange={(e) => setForm({ ...form, priceLuxury: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Short Description</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Short Description</label>
                 <input
                   required
                   value={form.shortDescription}
                   onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Full Description</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Full Description</label>
                 <textarea
                   rows={3}
                   required
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Image URL or Upload</label>
-                <div className="flex gap-2">
+                <label className="mb-1 block text-xs text-fg-secondary">Image URL or Upload</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     required
                     value={form.imageUrl}
                     onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                    className="flex-1 rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                    className="flex-1 rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                   />
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#2A303A] bg-[#1C2027] px-3.5 py-2 text-xs font-medium text-white hover:border-[#1677FF]">
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-hairline bg-surface-elevated px-3.5 py-2.5 text-xs font-medium text-fg-primary hover:border-accent">
                     <Upload className="h-3.5 w-3.5" />
                     {uploading ? "Uploading..." : "Upload"}
                     <input
@@ -446,7 +459,7 @@ export function ServicesManager({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-[#C5CBD3]">
+                <label className="mb-1 block text-xs text-fg-secondary">
                   Highlights (one per line)
                 </label>
                 <textarea
@@ -454,40 +467,42 @@ export function ServicesManager({
                   value={form.highlightsText}
                   onChange={(e) => setForm({ ...form, highlightsText: e.target.value })}
                   placeholder="RO-filtered pressure pre-rinse&#10;pH-neutral snow foam"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3.5 py-2.5 text-sm text-fg-primary"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-[#C5CBD3]">
+              <label className="flex items-center gap-2 text-xs text-fg-secondary">
                 <input
                   type="checkbox"
                   checked={form.isFeatured}
                   onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                  className="accent-[var(--accent)]"
                 />
                 Mark as Popular / Featured
               </label>
-              <label className="flex items-center gap-2 text-xs text-[#C5CBD3]">
+              <label className="flex items-center gap-2 text-xs text-fg-secondary">
                 <input
                   type="checkbox"
                   checked={form.isActive}
                   onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                  className="accent-[var(--accent)]"
                 />
                 Active (visible on website)
               </label>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 border-t border-[#2A303A] pt-4">
+            <div className="mt-6 flex justify-end gap-3 border-t border-hairline pt-4">
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="rounded-lg border border-[#2A303A] px-4 py-2 text-xs text-[#C5CBD3]"
+                className="rounded-lg border border-hairline px-4 py-2 text-xs font-medium text-fg-secondary hover:text-fg-primary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-5 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save Service
@@ -496,6 +511,14 @@ export function ServicesManager({
           </form>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Service?"
+        message={`Delete "${deleteTarget?.name}"? Services linked to existing bookings cannot be deleted.`}
+        confirmLabel="Delete Service"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

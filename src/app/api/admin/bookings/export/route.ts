@@ -1,23 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { csvEscape } from "@/lib/format";
 import { STATUS_MAP } from "@/lib/constants";
+import { writeAuditLog } from "@/lib/audit";
 import { jsonError } from "@/lib/security";
 
 export async function GET(req: NextRequest) {
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("bookings.export");
   if (error) return error;
 
   try {
     const sp = req.nextUrl.searchParams;
     const status = (sp.get("status") ?? "").trim();
     const date = (sp.get("date") ?? "").trim();
+    const dateFrom = (sp.get("dateFrom") ?? "").trim();
+    const dateTo = (sp.get("dateTo") ?? "").trim();
     const search = (sp.get("search") ?? "").trim();
 
     const where: Record<string, unknown> = {};
     if (status && status !== "ALL") where.status = status;
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) where.bookingDate = date;
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      where.bookingDate = date;
+    } else if (dateFrom || dateTo) {
+      const range: Record<string, string> = {};
+      if (dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) range.gte = dateFrom;
+      if (dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo)) range.lte = dateTo;
+      if (Object.keys(range).length > 0) where.bookingDate = range;
+    }
     if (search) {
       where.OR = [
         { bookingCode: { contains: search } },
@@ -25,12 +35,21 @@ export async function GET(req: NextRequest) {
         { mobile: { contains: search } },
         { carBrand: { contains: search } },
         { carModel: { contains: search } },
+        { serviceName: { contains: search } },
       ];
     }
 
     const bookings = await prisma.booking.findMany({
       where,
       orderBy: [{ bookingDate: "desc" }, { createdAt: "desc" }],
+    });
+
+    await writeAuditLog({
+      user,
+      action: "BOOKINGS_EXPORTED",
+      entityType: "Booking",
+      metadata: { count: bookings.length, status, date },
+      req,
     });
 
     const headers = [
@@ -42,6 +61,7 @@ export async function GET(req: NextRequest) {
       "Vehicle Type",
       "Service",
       "Price",
+      "Payment Status",
       "Booking Date",
       "Time Slot",
       "Status",
@@ -61,6 +81,7 @@ export async function GET(req: NextRequest) {
           b.carType,
           b.serviceName,
           b.servicePrice,
+          b.paymentStatus,
           b.bookingDate,
           b.timeSlotLabel,
           STATUS_MAP[b.status]?.label ?? b.status,
@@ -76,7 +97,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="maahal-syndicate-bookings-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "Content-Disposition": `attachment; filename="Mahaal-syndicate-bookings-${new Date().toISOString().slice(0, 10)}.csv"`,
         "Cache-Control": "no-store",
       },
     });

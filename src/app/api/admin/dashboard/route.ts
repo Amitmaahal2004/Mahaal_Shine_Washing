@@ -1,34 +1,77 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requireDashboardRole } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
 import { getTodayDateString } from "@/lib/format";
 import { jsonError } from "@/lib/security";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { user, error } = await requireDashboardRole(["ADMIN"]);
   if (error) return error;
+  if (!hasPermission(user, "dashboard.view")) {
+    return NextResponse.json(
+      { error: "Forbidden. Missing required permission: dashboard.view" },
+      { status: 403 }
+    );
+  }
 
   try {
+    const canViewFinancials = hasPermission(user, "financial_data.view");
     const today = getTodayDateString();
-    const monthPrefix = today.slice(0, 7); // YYYY-MM
+    const monthPrefix = today.slice(0, 7);
 
     const [
       allBookings,
+      completedPayments,
       totalCustomers,
+      totalStaff,
       unreadNotifications,
       recentNotifications,
       activeServicesCount,
+      recentActivities,
     ] = await Promise.all([
       prisma.booking.findMany({
         orderBy: [{ bookingDate: "asc" }, { createdAt: "desc" }],
+        include: {
+          staffAssignments: {
+            where: { status: { not: "REMOVED" } },
+            include: { staffUser: { select: { id: true, name: true } } },
+          },
+        },
       }),
+      canViewFinancials
+        ? prisma.payment.findMany({
+            where: { status: "COMPLETED" },
+            select: { amount: true, paidAt: true },
+          })
+        : Promise.resolve([]),
       prisma.customer.count(),
-      prisma.adminNotification.count({ where: { isRead: false } }),
-      prisma.adminNotification.findMany({
+      prisma.user.count({ where: { accountType: { in: ["STAFF", "ADMIN"] }, isActive: true } }),
+      prisma.notification.count({
+        where: {
+          isRead: false,
+          OR: [{ userId: user.id }, { targetRole: { in: ["ADMIN", "ALL"] } }],
+        },
+      }),
+      prisma.notification.findMany({
+        where: { OR: [{ userId: user.id }, { targetRole: { in: ["ADMIN", "ALL"] } }] },
         orderBy: { createdAt: "desc" },
         take: 10,
       }),
       prisma.service.count({ where: { isActive: true } }),
+      prisma.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          userEmail: true,
+          userRole: true,
+          action: true,
+          entityType: true,
+          entityId: true,
+          createdAt: true,
+        },
+      }),
     ]);
 
     const totalBookings = allBookings.length;
@@ -39,26 +82,42 @@ export async function GET() {
     let completedBookings = 0;
     let cancelledBookings = 0;
     let monthlyRevenue = 0;
+    let dailyRevenue = 0;
     let totalRevenue = 0;
+    let pipelineValue = 0;
+    let completedServiceRevenue = 0;
 
     const statusCounts = new Map<string, number>();
     const vehicleCounts = new Map<string, number>();
     const serviceCounts = new Map<string, { name: string; count: number; revenue: number }>();
     const dailyMap = new Map<string, { date: string; bookings: number; revenue: number }>();
 
-    // Prepare last 14 days labels
-    const baseDate = new Date();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(baseDate);
-      d.setDate(d.getDate() - i);
+    const toIstDateKey = (date: Date) => {
       const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
-      }).formatToParts(d);
-      const key = `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}-${parts.find((p) => p.type === "day")?.value}`;
+      }).formatToParts(date);
+      return `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}-${parts.find((p) => p.type === "day")?.value}`;
+    };
+
+    const baseDate = new Date();
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(baseDate.getTime() - i * 86_400_000);
+      const key = toIstDateKey(d);
       dailyMap.set(key, { date: key, bookings: 0, revenue: 0 });
+    }
+
+    for (const p of completedPayments) {
+      const pKey = toIstDateKey(p.paidAt);
+      totalRevenue += p.amount;
+      if (pKey === today) dailyRevenue += p.amount;
+      if (pKey.startsWith(monthPrefix)) monthlyRevenue += p.amount;
+      const dayEntry = dailyMap.get(pKey);
+      if (dayEntry) {
+        dayEntry.revenue += p.amount;
+      }
     }
 
     for (const b of allBookings) {
@@ -74,38 +133,53 @@ export async function GET() {
       else if (b.status === "CANCELLED") cancelledBookings += 1;
 
       if (b.status !== "CANCELLED") {
-        totalRevenue += b.servicePrice;
-        if (b.bookingDate.startsWith(monthPrefix)) {
-          monthlyRevenue += b.servicePrice;
-        }
+        pipelineValue += b.servicePrice;
+        if (b.status === "COMPLETED") completedServiceRevenue += b.servicePrice;
+
         const entry = serviceCounts.get(b.serviceName) ?? {
           name: b.serviceName,
           count: 0,
           revenue: 0,
         };
         entry.count += 1;
-        entry.revenue += b.servicePrice;
+        if (b.status === "COMPLETED") {
+          entry.revenue += b.servicePrice;
+        }
         serviceCounts.set(b.serviceName, entry);
 
         const dayEntry = dailyMap.get(b.bookingDate);
         if (dayEntry) {
           dayEntry.bookings += 1;
-          dayEntry.revenue += b.servicePrice;
         }
       }
     }
 
     const upcomingAppointments = allBookings
       .filter((b) => b.bookingDate >= today && b.status !== "CANCELLED" && b.status !== "COMPLETED")
-      .slice(0, 8);
+      .slice(0, 8)
+      .map((b) => ({
+        id: b.id,
+        bookingCode: b.bookingCode,
+        customerName: b.customerName,
+        carBrand: b.carBrand,
+        carModel: b.carModel,
+        serviceName: b.serviceName,
+        servicePrice: canViewFinancials ? b.servicePrice : 0,
+        bookingDate: b.bookingDate,
+        timeSlotLabel: b.timeSlotLabel,
+        status: b.status,
+        assignedStaff: b.staffAssignments.map((a) => a.staffUser.name),
+      }));
 
     const trend = Array.from(dailyMap.values()).map((item) => ({
       date: item.date,
-      label: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(
-        new Date(item.date + "T00:00:00")
-      ),
+      label: new Intl.DateTimeFormat("en-IN", {
+        timeZone: "UTC",
+        day: "numeric",
+        month: "short",
+      }).format(new Date(item.date + "T00:00:00Z")),
       bookings: item.bookings,
-      revenue: item.revenue,
+      revenue: canViewFinancials ? item.revenue : 0,
     }));
 
     const statusBreakdown = Array.from(statusCounts.entries()).map(([status, count]) => ({
@@ -119,10 +193,16 @@ export async function GET() {
     }));
 
     const topServices = Array.from(serviceCounts.values())
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 6);
+      .sort((a, b) => (canViewFinancials ? b.revenue - a.revenue : b.count - a.count))
+      .slice(0, 6)
+      .map((s) => ({
+        name: s.name,
+        count: s.count,
+        revenue: canViewFinancials ? s.revenue : 0,
+      }));
 
     return NextResponse.json({
+      canViewFinancials,
       kpis: {
         totalBookings,
         todaysBookings,
@@ -132,8 +212,12 @@ export async function GET() {
         completedBookings,
         cancelledBookings,
         totalCustomers,
-        monthlyRevenue,
-        totalRevenue,
+        totalStaff,
+        dailyRevenue: canViewFinancials ? dailyRevenue : null,
+        monthlyRevenue: canViewFinancials ? monthlyRevenue : null,
+        totalRevenue: canViewFinancials ? totalRevenue : null,
+        completedServiceRevenue: canViewFinancials ? completedServiceRevenue : null,
+        pipelineValue: canViewFinancials ? pipelineValue : null,
         activeServicesCount,
         unreadNotifications,
       },
@@ -143,6 +227,7 @@ export async function GET() {
       topServices,
       upcomingAppointments,
       recentNotifications,
+      recentActivities,
       today,
     });
   } catch (err) {

@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { serviceSchema, slugify } from "@/lib/validation";
 import { parseHighlights } from "@/lib/format";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requirePermission("services.view");
   if (error) return error;
 
   try {
@@ -31,7 +28,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("services.create");
   if (error) return error;
 
   try {
@@ -45,24 +42,52 @@ export async function POST(req: Request) {
     }
 
     const slug = parsed.data.slug || slugify(parsed.data.name);
-    const created = await prisma.service.create({
-      data: {
-        name: parsed.data.name,
-        slug,
-        shortDescription: parsed.data.shortDescription,
-        description: parsed.data.description,
-        category: parsed.data.category,
-        imageUrl: parsed.data.imageUrl,
-        durationMinutes: parsed.data.durationMinutes,
-        highlights: JSON.stringify(parsed.data.highlights),
-        priceHatchback: parsed.data.priceHatchback,
-        priceSedan: parsed.data.priceSedan,
-        priceSuv: parsed.data.priceSuv,
-        priceLuxury: parsed.data.priceLuxury,
-        isFeatured: parsed.data.isFeatured,
-        isActive: parsed.data.isActive,
-        sortOrder: parsed.data.sortOrder,
+    const created = await prisma.$transaction(async (tx) => {
+      const svc = await tx.service.create({
+        data: {
+          name: parsed.data.name,
+          slug,
+          shortDescription: parsed.data.shortDescription,
+          description: parsed.data.description,
+          category: parsed.data.category,
+          imageUrl: parsed.data.imageUrl,
+          durationMinutes: parsed.data.durationMinutes,
+          highlights: JSON.stringify(parsed.data.highlights),
+          priceHatchback: parsed.data.priceHatchback,
+          priceSedan: parsed.data.priceSedan,
+          priceSuv: parsed.data.priceSuv,
+          priceLuxury: parsed.data.priceLuxury,
+          isFeatured: parsed.data.isFeatured,
+          isActive: parsed.data.isActive,
+          sortOrder: parsed.data.sortOrder,
+        },
+      });
+      await tx.servicePricing.createMany({
+        data: [
+          { serviceId: svc.id, carType: "HATCHBACK", price: svc.priceHatchback, durationMinutes: svc.durationMinutes },
+          { serviceId: svc.id, carType: "SEDAN", price: svc.priceSedan, durationMinutes: svc.durationMinutes },
+          { serviceId: svc.id, carType: "SUV", price: svc.priceSuv, durationMinutes: svc.durationMinutes },
+          { serviceId: svc.id, carType: "LUXURY", price: svc.priceLuxury, durationMinutes: svc.durationMinutes },
+        ],
+      });
+      return svc;
+    });
+
+    await writeAuditLog({
+      user,
+      action: "SERVICE_CREATED",
+      entityType: "Service",
+      entityId: created.id,
+      metadata: {
+        name: created.name,
+        prices: {
+          HATCHBACK: created.priceHatchback,
+          SEDAN: created.priceSedan,
+          SUV: created.priceSuv,
+          LUXURY: created.priceLuxury,
+        },
       },
+      req,
     });
 
     revalidatePath("/");

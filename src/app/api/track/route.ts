@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     );
     const whatsappUrl = buildWhatsAppGeneralUrl(
       settings.whatsappNumber,
-      `Hi Maahal SYNDICATE, I'm checking on my booking *${booking.bookingCode}* (${booking.carBrand} ${booking.carModel} — ${booking.serviceName}).`
+      `Hi Mahaal SYNDICATE, I'm checking on my booking *${booking.bookingCode}* (${booking.carBrand} ${booking.carModel} — ${booking.serviceName}).`
     );
 
     return NextResponse.json({

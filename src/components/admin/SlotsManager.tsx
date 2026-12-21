@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, CalendarOff, Loader2, AlertCircle } from "lucide-react";
 import { cn, formatDateDisplay } from "@/lib/format";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface SlotRow {
   id: string;
@@ -21,10 +23,12 @@ interface BlockedRow {
 }
 
 export function SlotsManager() {
+  const toast = useToast();
   const [slots, setSlots] = useState<SlotRow[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteSlotId, setDeleteSlotId] = useState<string | null>(null);
 
   const [newSlot, setNewSlot] = useState({
     label: "",
@@ -93,14 +97,23 @@ export function SlotsManager() {
     else setError("Could not update slot.");
   };
 
-  const deleteSlot = async (id: string) => {
-    if (!confirm("Delete this time slot?")) return;
-    const res = await fetch(`/api/admin/slots/${id}`, { method: "DELETE" });
+  const deleteSlot = (id: string) => {
+    setDeleteSlotId(id);
+  };
+
+  const confirmDeleteSlot = async () => {
+    if (!deleteSlotId) return;
+    const res = await fetch(`/api/admin/slots/${deleteSlotId}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data.error ?? "Could not delete slot.");
+      const msg = data.error ?? "Could not delete slot.";
+      setError(msg);
+      toast.error("Delete failed", msg);
+      setDeleteSlotId(null);
       return;
     }
+    toast.success("Time slot removed");
+    setDeleteSlotId(null);
     await load();
   };
 
@@ -130,28 +143,28 @@ export function SlotsManager() {
   return (
     <div className="space-y-8">
       <div>
-        <div className="text-[11px] font-semibold tracking-[0.22em] text-[#1677FF] uppercase">
+        <div className="text-[11px] font-semibold tracking-[0.22em] text-accent-text uppercase">
           Bay Capacity Control
         </div>
-        <h1 className="mt-1 font-display text-3xl font-bold text-white">
+        <h1 className="mt-1 font-display text-3xl font-bold text-fg-primary">
           Time Slots &amp; Holidays
         </h1>
-        <p className="mt-1 text-sm text-[#8F98A6]">
+        <p className="mt-1 text-sm text-fg-muted">
           Control daily appointment slots, bay counts, and studio closure dates.
         </p>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-fg">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Slots Table */}
-      <div className="rounded-xl border border-[#2A303A] bg-[#15181E] overflow-hidden">
-        <div className="border-b border-[#2A303A] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold text-white">
+      <div className="overflow-hidden rounded-xl border border-hairline bg-surface surface-shadow">
+        <div className="border-b border-hairline px-5 py-4 sm:px-6">
+          <h2 className="font-display text-lg font-semibold text-fg-primary">
             Daily Time Slots
           </h2>
         </div>
@@ -159,7 +172,7 @@ export function SlotsManager() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-left text-xs">
             <thead>
-              <tr className="border-b border-[#2A303A] bg-[#1C2027]/70 text-[#C5CBD3] uppercase tracking-wider">
+              <tr className="border-b border-hairline bg-surface-elevated/80 tracking-wider text-fg-secondary uppercase">
                 <th className="px-6 py-3">Display Label</th>
                 <th className="px-4 py-3">24h Window</th>
                 <th className="px-4 py-3">Bay Capacity</th>
@@ -167,18 +180,18 @@ export function SlotsManager() {
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2A303A]">
+            <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-[#8F98A6]">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#1677FF]" />
+                  <td colSpan={5} className="py-10 text-center text-fg-muted">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent-text" />
                   </td>
                 </tr>
               ) : (
                 slots.map((slot) => (
-                  <tr key={slot.id} className="hover:bg-[#1C2027]/35">
-                    <td className="px-6 py-3.5 font-semibold text-white">{slot.label}</td>
-                    <td className="px-4 py-3.5 font-mono text-[#C5CBD3]">
+                  <tr key={slot.id} className="hover:bg-surface-hover/40">
+                    <td className="px-6 py-3.5 font-semibold text-fg-primary">{slot.label}</td>
+                    <td className="px-4 py-3.5 font-mono text-fg-secondary">
                       {slot.startTime} – {slot.endTime}
                     </td>
                     <td className="px-4 py-3.5">
@@ -190,7 +203,7 @@ export function SlotsManager() {
                         onChange={(e) =>
                           updateSlot(slot.id, { capacity: Number(e.target.value) })
                         }
-                        className="w-16 rounded border border-[#2A303A] bg-[#101114] px-2 py-1 text-center text-white"
+                        className="w-16 rounded border border-hairline bg-surface-input px-2 py-1 text-center text-fg-primary"
                       />
                     </td>
                     <td className="px-4 py-3.5">
@@ -200,8 +213,8 @@ export function SlotsManager() {
                         className={cn(
                           "rounded-full border px-3 py-1 text-[10px] font-semibold",
                           slot.isActive
-                            ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                            : "border-[#2A303A] bg-[#1C2027] text-[#8F98A6]"
+                            ? "border-success-border bg-success-soft text-success-fg"
+                            : "border-hairline bg-surface-elevated text-fg-muted"
                         )}
                       >
                         {slot.isActive ? "Active" : "Paused"}
@@ -211,7 +224,7 @@ export function SlotsManager() {
                       <button
                         type="button"
                         onClick={() => deleteSlot(slot.id)}
-                        className="rounded-lg border border-[#2A303A] p-1.5 text-[#8F98A6] hover:border-rose-500/50 hover:text-rose-300"
+                        className="rounded-lg border border-hairline p-1.5 text-fg-muted hover:border-danger-border hover:text-danger-fg"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -225,38 +238,38 @@ export function SlotsManager() {
 
         <form
           onSubmit={addSlot}
-          className="grid grid-cols-1 gap-3 border-t border-[#2A303A] bg-[#101114]/60 p-5 sm:grid-cols-5 sm:items-end"
+          className="grid grid-cols-1 gap-3 border-t border-hairline bg-surface-input/70 p-5 sm:grid-cols-2 md:grid-cols-5 md:items-end"
         >
           <div>
-            <label className="mb-1 block text-[11px] text-[#8F98A6]">Label</label>
+            <label className="mb-1 block text-[11px] text-fg-muted">Label</label>
             <input
               required
               placeholder="08:00 AM"
               value={newSlot.label}
               onChange={(e) => setNewSlot({ ...newSlot, label: e.target.value })}
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-xs text-fg-primary"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#8F98A6]">Start (HH:MM)</label>
+            <label className="mb-1 block text-[11px] text-fg-muted">Start (HH:MM)</label>
             <input
               required
               value={newSlot.startTime}
               onChange={(e) => setNewSlot({ ...newSlot, startTime: e.target.value })}
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-xs text-fg-primary"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#8F98A6]">End (HH:MM)</label>
+            <label className="mb-1 block text-[11px] text-fg-muted">End (HH:MM)</label>
             <input
               required
               value={newSlot.endTime}
               onChange={(e) => setNewSlot({ ...newSlot, endTime: e.target.value })}
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-xs text-fg-primary"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] text-[#8F98A6]">Bays</label>
+            <label className="mb-1 block text-[11px] text-fg-muted">Bays</label>
             <input
               type="number"
               min={1}
@@ -264,12 +277,12 @@ export function SlotsManager() {
               required
               value={newSlot.capacity}
               onChange={(e) => setNewSlot({ ...newSlot, capacity: Number(e.target.value) })}
-              className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-xs text-fg-primary"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1677FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2C86FF]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover sm:col-span-2 md:col-span-1"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Slot
@@ -278,32 +291,32 @@ export function SlotsManager() {
       </div>
 
       {/* Blocked Dates */}
-      <div className="rounded-xl border border-[#2A303A] bg-[#15181E] p-6">
+      <div className="rounded-xl border border-hairline bg-surface p-5 surface-shadow sm:p-6">
         <div className="flex items-center gap-2">
-          <CalendarOff className="h-5 w-5 text-amber-400" />
-          <h2 className="font-display text-lg font-semibold text-white">
+          <CalendarOff className="h-5 w-5 text-warning-fg" />
+          <h2 className="font-display text-lg font-semibold text-fg-primary">
             Blocked Dates &amp; Studio Holidays
           </h2>
         </div>
 
-        <form onSubmit={addBlocked} className="mt-5 flex flex-wrap gap-3">
+        <form onSubmit={addBlocked} className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <input
             type="date"
             required
             value={newBlock.date}
             onChange={(e) => setNewBlock({ ...newBlock, date: e.target.value })}
-            className="rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2 text-sm text-white"
+            className="rounded-lg border border-hairline bg-surface-input px-3.5 py-2 text-sm text-fg-primary"
           />
           <input
             required
             placeholder="Reason (e.g., Public Holiday)"
             value={newBlock.reason}
             onChange={(e) => setNewBlock({ ...newBlock, reason: e.target.value })}
-            className="flex-1 min-w-[200px] rounded-lg border border-[#2A303A] bg-[#101114] px-3.5 py-2 text-sm text-white"
+            className="min-w-[200px] flex-1 rounded-lg border border-hairline bg-surface-input px-3.5 py-2 text-sm text-fg-primary"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-warning px-4 py-2 text-xs font-semibold text-on-warning hover:bg-warning-hover"
           >
             Block Date
           </button>
@@ -311,23 +324,23 @@ export function SlotsManager() {
 
         <div className="mt-5 space-y-2">
           {blockedDates.length === 0 ? (
-            <p className="text-xs text-[#8F98A6]">No blocked dates configured.</p>
+            <p className="text-xs text-fg-muted">No blocked dates configured.</p>
           ) : (
             blockedDates.map((bd) => (
               <div
                 key={bd.id}
-                className="flex items-center justify-between rounded-lg border border-[#2A303A] bg-[#101114] px-4 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-surface-input px-4 py-3 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-fg-primary">
                     {formatDateDisplay(bd.date)}
                   </span>
-                  <span className="ml-2 text-[#8F98A6]">&bull; {bd.reason}</span>
+                  <span className="ml-2 text-fg-muted">&bull; {bd.reason}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => removeBlocked(bd.id)}
-                  className="text-rose-400 hover:text-rose-300"
+                  className="font-medium text-danger-fg hover:underline"
                 >
                   Remove
                 </button>
@@ -336,6 +349,14 @@ export function SlotsManager() {
           )}
         </div>
       </div>
+      <ConfirmModal
+        open={Boolean(deleteSlotId)}
+        title="Delete Time Slot?"
+        message="Remove this daily appointment slot? Slots linked to existing bookings cannot be deleted."
+        confirmLabel="Delete Slot"
+        onConfirm={confirmDeleteSlot}
+        onCancel={() => setDeleteSlotId(null)}
+      />
     </div>
   );
 }

@@ -19,7 +19,7 @@ function offsetDate(days: number): string {
 }
 
 async function main() {
-  console.log("Seeding Maahal SYNDICATE database...");
+  console.log("Seeding Mahaal SYNDICATE database...");
 
   // 1. Site Settings Singleton
   await prisma.siteSetting.upsert({
@@ -27,11 +27,11 @@ async function main() {
     update: {},
     create: {
       id: 1,
-      brandName: "Maahal SYNDICATE",
+      brandName: "Mahaal SYNDICATE",
       brandTagline: "Precision Automotive Detailing Studio",
-      phone: "+91 98200 45120",
-      whatsappNumber: "919820045120",
-      email: "concierge@maahalsyndicate.com",
+      phone: "+91 6230602387",
+      whatsappNumber: "916230602387",
+      email: "concierge@Mahaalsyndicate.com",
       addressLine1: "Unit 14, Obsidian Trade Park, 100 Feet Road",
       addressLine2: "Indiranagar, Bengaluru",
       cityStatePin: "Karnataka 560038",
@@ -41,19 +41,19 @@ async function main() {
       businessHours: "Mon – Sun: 08:30 AM – 08:30 PM",
       currencyCode: "INR",
       currencySymbol: "₹",
-      instagramUrl: "https://instagram.com/maahalsyndicate",
-      youtubeUrl: "https://youtube.com/@maahalsyndicate",
-      facebookUrl: "https://facebook.com/maahalsyndicate",
-      seoTitle: "Maahal SYNDICATE — Premium Car Wash & Automotive Detailing Studio",
+      instagramUrl: "https://instagram.com/Mahaalsyndicate",
+      youtubeUrl: "https://youtube.com/@Mahaalsyndicate",
+      facebookUrl: "https://facebook.com/Mahaalsyndicate",
+      seoTitle: "Mahaal SYNDICATE — Premium Car Wash & Automotive Detailing Studio",
       seoDescription:
         "Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.",
     },
   });
 
   // 2. Admin User
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@maahalsyndicate.com").toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || "Maahal@2026!";
-  const adminName = process.env.ADMIN_NAME || "Arjun Maahal";
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@Mahaalsyndicate.com").toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || "Mahaal@2026!";
+  const adminName = process.env.ADMIN_NAME || "Arjun Mahaal";
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   await prisma.adminUser.upsert({
@@ -439,7 +439,7 @@ async function main() {
           mediaType: "VIDEO",
           imageUrl: "/images/studio-wide.jpg",
           videoUrl: null,
-          vehicleLabel: "Maahal SYNDICATE Flagship Studio",
+          vehicleLabel: "Mahaal SYNDICATE Flagship Studio",
           isFeatured: true,
           sortOrder: 8,
         },
@@ -571,29 +571,29 @@ async function main() {
       status: string;
       notes?: string;
     }> = [
-      { code: "MS-2611-P4A2", name: "Karthik Subramanian", mobile: "9845011223", brand: "Mercedes-Benz", model: "E-Class", type: "LUXURY", slug: "ceramic-coating", dayOffset: -19, slotIdx: 0, status: "COMPLETED" },
-      { code: "MS-2611-M7C9", name: "Divya Iyer", mobile: "9845011224", brand: "Hyundai", model: "Creta", type: "SUV", slug: "premium-wash", dayOffset: -16, slotIdx: 1, status: "COMPLETED" },
-      { code: "MS-2611-K2R8", name: "Aravind Shetty", mobile: "9845011225", brand: "Volkswagen", model: "Polo GT", type: "HATCHBACK", slug: "full-car-detailing", dayOffset: -14, slotIdx: 2, status: "COMPLETED" },
-      { code: "MS-2611-Q9T1", name: "Neha Malhotra", mobile: "9845011226", brand: "BMW", model: "X5", type: "LUXURY", slug: "interior-exterior-detailing", dayOffset: -12, slotIdx: 0, status: "COMPLETED" },
-      { code: "MS-2611-V5J3", name: "Raghavendra Kulkarni", mobile: "9845011227", brand: "Honda", model: "City", type: "SEDAN", slug: "deep-interior-cleaning", dayOffset: -10, slotIdx: 3, status: "COMPLETED" },
-      { code: "MS-2612-B3W6", name: "Sanya Verma", mobile: "9845011228", brand: "Toyota", model: "Fortuner", type: "SUV", slug: "foam-wash", dayOffset: -8, slotIdx: 4, status: "COMPLETED" },
-      { code: "MS-2612-D8N4", name: "Nikhil Joshi", mobile: "9845011229", brand: "Audi", model: "A4", type: "LUXURY", slug: "engine-cleaning", dayOffset: -6, slotIdx: 2, status: "COMPLETED" },
-      { code: "MS-2612-H6F2", name: "Pooja Hegde", mobile: "9845011230", brand: "Maruti Suzuki", model: "Baleno", type: "HATCHBACK", slug: "basic-car-wash", dayOffset: -5, slotIdx: 1, status: "CANCELLED", notes: "Rescheduling for next week" },
-      { code: "MS-2612-L4X7", name: "Aditya Chopra", mobile: "9845011231", brand: "Porsche", model: "Macan", type: "LUXURY", slug: "full-car-detailing", dayOffset: -4, slotIdx: 0, status: "COMPLETED" },
-      { code: "MS-2612-E9G5", name: "Shreya Bhat", mobile: "9845011232", brand: "Skoda", model: "Slavia", type: "SEDAN", slug: "premium-wash", dayOffset: -3, slotIdx: 5, status: "COMPLETED" },
-      { code: "MS-2612-R2Z1", name: "Manish Agarwal", mobile: "9845011233", brand: "Mahindra", model: "XUV700", type: "SUV", slug: "deep-interior-cleaning", dayOffset: -2, slotIdx: 1, status: "COMPLETED" },
-      { code: "MS-2612-T7Y8", name: "Kavya Reddy", mobile: "9845011234", brand: "Volvo", model: "XC60", type: "LUXURY", slug: "ceramic-coating", dayOffset: -1, slotIdx: 0, status: "COMPLETED" },
-      // Today's active pipeline
-      { code: "MS-2612-A1K9", name: "Rohan Deshmukh", mobile: "9845022331", brand: "Porsche", model: "Panamera", type: "LUXURY", slug: "premium-wash", dayOffset: 0, slotIdx: 0, status: "COMPLETED", notes: "Existing ceramic coating — use pH neutral shampoo" },
-      { code: "MS-2612-C5M3", name: "Varun Menon", mobile: "9845022332", brand: "Volkswagen", model: "Virtus GT", type: "SEDAN", slug: "foam-wash", dayOffset: 0, slotIdx: 1, status: "WASHING_IN_PROGRESS" },
-      { code: "MS-2612-F8S2", name: "Ishita Rao", mobile: "9845022333", brand: "Land Rover", model: "Range Rover Velar", type: "LUXURY", slug: "interior-exterior-detailing", dayOffset: 0, slotIdx: 2, status: "VEHICLE_RECEIVED", notes: "Check tar spots near rear quarter panel" },
-      { code: "MS-2612-J3P6", name: "Pranav Kamath", mobile: "9845022334", brand: "Hyundai", model: "i20", type: "HATCHBACK", slug: "interior-cleaning", dayOffset: 0, slotIdx: 4, status: "CONFIRMED" },
-      { code: "MS-2612-N9V4", name: "Tarun Khanna", mobile: "9845022335", brand: "Toyota", model: "Hycross", type: "SUV", slug: "full-car-detailing", dayOffset: 0, slotIdx: 5, status: "PENDING", notes: "Please call 15 mins before delivery" },
-      // Upcoming bookings
-      { code: "MS-2612-W2D7", name: "Aarav Mehta", mobile: "9845033441", brand: "BMW", model: "330Li", type: "LUXURY", slug: "full-car-detailing", dayOffset: 1, slotIdx: 0, status: "CONFIRMED" },
-      { code: "MS-2612-X6B1", name: "Simran Kaur", mobile: "9845033442", brand: "Kia", model: "Seltos", type: "SUV", slug: "exterior-wash", dayOffset: 1, slotIdx: 2, status: "PENDING" },
-      { code: "MS-2612-Z4H9", name: "Deepak Krishnan", mobile: "9845033443", brand: "Honda", model: "Elevate", type: "SUV", slug: "ceramic-coating", dayOffset: 2, slotIdx: 1, status: "PENDING" },
-    ];
+        { code: "MS-2611-P4A2", name: "Karthik Subramanian", mobile: "9845011223", brand: "Mercedes-Benz", model: "E-Class", type: "LUXURY", slug: "ceramic-coating", dayOffset: -19, slotIdx: 0, status: "COMPLETED" },
+        { code: "MS-2611-M7C9", name: "Divya Iyer", mobile: "9845011224", brand: "Hyundai", model: "Creta", type: "SUV", slug: "premium-wash", dayOffset: -16, slotIdx: 1, status: "COMPLETED" },
+        { code: "MS-2611-K2R8", name: "Aravind Shetty", mobile: "9845011225", brand: "Volkswagen", model: "Polo GT", type: "HATCHBACK", slug: "full-car-detailing", dayOffset: -14, slotIdx: 2, status: "COMPLETED" },
+        { code: "MS-2611-Q9T1", name: "Neha Malhotra", mobile: "9845011226", brand: "BMW", model: "X5", type: "LUXURY", slug: "interior-exterior-detailing", dayOffset: -12, slotIdx: 0, status: "COMPLETED" },
+        { code: "MS-2611-V5J3", name: "Raghavendra Kulkarni", mobile: "9845011227", brand: "Honda", model: "City", type: "SEDAN", slug: "deep-interior-cleaning", dayOffset: -10, slotIdx: 3, status: "COMPLETED" },
+        { code: "MS-2612-B3W6", name: "Sanya Verma", mobile: "9845011228", brand: "Toyota", model: "Fortuner", type: "SUV", slug: "foam-wash", dayOffset: -8, slotIdx: 4, status: "COMPLETED" },
+        { code: "MS-2612-D8N4", name: "Nikhil Joshi", mobile: "9845011229", brand: "Audi", model: "A4", type: "LUXURY", slug: "engine-cleaning", dayOffset: -6, slotIdx: 2, status: "COMPLETED" },
+        { code: "MS-2612-H6F2", name: "Pooja Hegde", mobile: "9845011230", brand: "Maruti Suzuki", model: "Baleno", type: "HATCHBACK", slug: "basic-car-wash", dayOffset: -5, slotIdx: 1, status: "CANCELLED", notes: "Rescheduling for next week" },
+        { code: "MS-2612-L4X7", name: "Aditya Chopra", mobile: "9845011231", brand: "Porsche", model: "Macan", type: "LUXURY", slug: "full-car-detailing", dayOffset: -4, slotIdx: 0, status: "COMPLETED" },
+        { code: "MS-2612-E9G5", name: "Shreya Bhat", mobile: "9845011232", brand: "Skoda", model: "Slavia", type: "SEDAN", slug: "premium-wash", dayOffset: -3, slotIdx: 5, status: "COMPLETED" },
+        { code: "MS-2612-R2Z1", name: "Manish Agarwal", mobile: "9845011233", brand: "Mahindra", model: "XUV700", type: "SUV", slug: "deep-interior-cleaning", dayOffset: -2, slotIdx: 1, status: "COMPLETED" },
+        { code: "MS-2612-T7Y8", name: "Kavya Reddy", mobile: "9845011234", brand: "Volvo", model: "XC60", type: "LUXURY", slug: "ceramic-coating", dayOffset: -1, slotIdx: 0, status: "COMPLETED" },
+        // Today's active pipeline
+        { code: "MS-2612-A1K9", name: "Rohan Deshmukh", mobile: "9845022331", brand: "Porsche", model: "Panamera", type: "LUXURY", slug: "premium-wash", dayOffset: 0, slotIdx: 0, status: "COMPLETED", notes: "Existing ceramic coating — use pH neutral shampoo" },
+        { code: "MS-2612-C5M3", name: "Varun Menon", mobile: "9845022332", brand: "Volkswagen", model: "Virtus GT", type: "SEDAN", slug: "foam-wash", dayOffset: 0, slotIdx: 1, status: "WASHING_IN_PROGRESS" },
+        { code: "MS-2612-F8S2", name: "Ishita Rao", mobile: "9845022333", brand: "Land Rover", model: "Range Rover Velar", type: "LUXURY", slug: "interior-exterior-detailing", dayOffset: 0, slotIdx: 2, status: "VEHICLE_RECEIVED", notes: "Check tar spots near rear quarter panel" },
+        { code: "MS-2612-J3P6", name: "Pranav Kamath", mobile: "9845022334", brand: "Hyundai", model: "i20", type: "HATCHBACK", slug: "interior-cleaning", dayOffset: 0, slotIdx: 4, status: "CONFIRMED" },
+        { code: "MS-2612-N9V4", name: "Tarun Khanna", mobile: "9845022335", brand: "Toyota", model: "Hycross", type: "SUV", slug: "full-car-detailing", dayOffset: 0, slotIdx: 5, status: "PENDING", notes: "Please call 15 mins before delivery" },
+        // Upcoming bookings
+        { code: "MS-2612-W2D7", name: "Aarav Mehta", mobile: "9845033441", brand: "BMW", model: "330Li", type: "LUXURY", slug: "full-car-detailing", dayOffset: 1, slotIdx: 0, status: "CONFIRMED" },
+        { code: "MS-2612-X6B1", name: "Simran Kaur", mobile: "9845033442", brand: "Kia", model: "Seltos", type: "SUV", slug: "exterior-wash", dayOffset: 1, slotIdx: 2, status: "PENDING" },
+        { code: "MS-2612-Z4H9", name: "Deepak Krishnan", mobile: "9845033443", brand: "Honda", model: "Elevate", type: "SUV", slug: "ceramic-coating", dayOffset: 2, slotIdx: 1, status: "PENDING" },
+      ];
 
     for (const item of sampleBookings) {
       const svc = servicesBySlug.get(item.slug);
@@ -604,10 +604,10 @@ async function main() {
         item.type === "HATCHBACK"
           ? svc.priceHatchback
           : item.type === "SEDAN"
-          ? svc.priceSedan
-          : item.type === "SUV"
-          ? svc.priceSuv
-          : svc.priceLuxury;
+            ? svc.priceSedan
+            : item.type === "SUV"
+              ? svc.priceSuv
+              : svc.priceLuxury;
 
       const customer = await prisma.customer.upsert({
         where: { mobile: item.mobile },
@@ -650,6 +650,9 @@ async function main() {
       }
     }
   }
+
+  const { seedRbacAndExtensions } = await import("./seed-rbac");
+  await seedRbacAndExtensions(prisma);
 
   console.log("Seed complete!");
   console.log(`Admin login: ${adminEmail}`);

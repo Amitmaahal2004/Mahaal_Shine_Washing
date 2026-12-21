@@ -130,6 +130,6 @@ export function jsonError(err: unknown, fallback = "Something went wrong."): Nex
       );
     }
   }
-  console.error("[Maahal API Error]", err);
+  console.error("[Mahaal API Error]", err);
   return NextResponse.json({ error: fallback }, { status: 500 });
 }

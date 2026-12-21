@@ -1,7 +1,7 @@
-// Production PostgreSQL schema mirror for Maahal SYNDICATE.
+// Production PostgreSQL schema mirror for Mahaal SYNDICATE.
 // To deploy on PostgreSQL:
 // 1. Copy this file over prisma/schema.prisma (or pass --schema=prisma/schema.postgresql.prisma)
-// 2. Set DATABASE_URL="postgresql://user:pass@host:5432/maahal_syndicate?schema=public"
+// 2. Set DATABASE_URL="postgresql://user:pass@host:5432/Mahaal_syndicate?schema=public"
 // 3. Run `npx prisma generate && npx prisma db push && npm run db:seed`
 
 generator client {
@@ -175,11 +175,11 @@ model FaqItem {
 
 model SiteSetting {
   id             Int      @id @default(1)
-  brandName      String   @default("Maahal SYNDICATE")
+  brandName      String   @default("Mahaal SYNDICATE")
   brandTagline   String   @default("Precision Automotive Detailing Studio")
-  phone          String   @default("+91 98200 45120")
-  whatsappNumber String   @default("919820045120")
-  email          String   @default("concierge@maahalsyndicate.com")
+  phone          String   @default("+91 6230602387")
+  whatsappNumber String   @default("916230602387")
+  email          String   @default("concierge@Mahaalsyndicate.com")
   addressLine1   String   @default("Unit 14, Obsidian Trade Park, 100 Feet Road")
   addressLine2   String   @default("Indiranagar, Bengaluru")
   cityStatePin   String   @default("Karnataka 560038")
@@ -188,10 +188,10 @@ model SiteSetting {
   businessHours  String   @default("Mon – Sun: 08:30 AM – 08:30 PM")
   currencyCode   String   @default("INR")
   currencySymbol String   @default("₹")
-  instagramUrl   String   @default("https://instagram.com/maahalsyndicate")
-  youtubeUrl     String   @default("https://youtube.com/@maahalsyndicate")
-  facebookUrl    String   @default("https://facebook.com/maahalsyndicate")
-  seoTitle       String   @default("Maahal SYNDICATE — Premium Car Wash & Automotive Detailing Studio")
+  instagramUrl   String   @default("https://instagram.com/Mahaalsyndicate")
+  youtubeUrl     String   @default("https://youtube.com/@Mahaalsyndicate")
+  facebookUrl    String   @default("https://facebook.com/Mahaalsyndicate")
+  seoTitle       String   @default("Mahaal SYNDICATE — Premium Car Wash & Automotive Detailing Studio")
   seoDescription String   @default("Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.")
   heroVideoUrl   String?
   updatedAt      DateTime @updatedAt

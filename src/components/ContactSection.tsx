@@ -17,8 +17,8 @@ export function ContactSection({ settings }: { settings: PublicSiteSettings }) {
   const whatsappUrl = buildWhatsAppGeneralUrl(settings.whatsappNumber);
 
   return (
-    <section id="contact" className="bg-[#101114] py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+    <section id="contact" className="bg-bg-primary py-16 sm:py-20 lg:py-28">
+      <div className="site-container">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
@@ -28,14 +28,14 @@ export function ContactSection({ settings }: { settings: PublicSiteSettings }) {
                 description="Conveniently located with dedicated drive-in bays, covered waiting lounge, and instant concierge support on WhatsApp."
               />
 
-              <div className="mt-8 space-y-5 rounded-xl border border-[#2A303A] bg-[#15181E] p-6">
+              <div className="mt-8 space-y-5 rounded-xl border border-hairline bg-surface p-5 surface-shadow sm:p-6">
                 <div className="flex items-start gap-3.5">
-                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1677FF]" />
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
                   <div>
-                    <div className="text-xs font-semibold tracking-[0.16em] text-[#8F98A6] uppercase">
+                    <div className="text-xs font-semibold tracking-[0.16em] text-fg-muted uppercase">
                       Studio Address
                     </div>
-                    <p className="mt-1 text-sm leading-relaxed text-white">
+                    <p className="mt-1 text-sm leading-relaxed text-fg-primary">
                       {settings.addressLine1}
                       {settings.addressLine2 ? `, ${settings.addressLine2}` : ""}
                       <br />
@@ -44,52 +44,52 @@ export function ContactSection({ settings }: { settings: PublicSiteSettings }) {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 border-t border-[#2A303A] pt-4">
-                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#1677FF]" />
+                <div className="flex items-start gap-3.5 border-t border-hairline pt-4">
+                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
                   <div>
-                    <div className="text-xs font-semibold tracking-[0.16em] text-[#8F98A6] uppercase">
+                    <div className="text-xs font-semibold tracking-[0.16em] text-fg-muted uppercase">
                       Concierge Phone
                     </div>
                     <a
                       href={`tel:${cleanTel}`}
-                      className="mt-1 block text-sm font-medium text-white hover:text-[#1677FF]"
+                      className="mt-1 block text-sm font-medium text-fg-primary hover:text-accent-text"
                     >
                       {settings.phone}
                     </a>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 border-t border-[#2A303A] pt-4">
-                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1677FF]" />
-                  <div>
-                    <div className="text-xs font-semibold tracking-[0.16em] text-[#8F98A6] uppercase">
+                <div className="flex items-start gap-3.5 border-t border-hairline pt-4">
+                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold tracking-[0.16em] text-fg-muted uppercase">
                       Email
                     </div>
                     <a
                       href={`mailto:${settings.email}`}
-                      className="mt-1 block text-sm font-medium text-white hover:text-[#1677FF]"
+                      className="mt-1 block break-all text-sm font-medium text-fg-primary hover:text-accent-text"
                     >
                       {settings.email}
                     </a>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 border-t border-[#2A303A] pt-4">
-                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#1677FF]" />
+                <div className="flex items-start gap-3.5 border-t border-hairline pt-4">
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
                   <div>
-                    <div className="text-xs font-semibold tracking-[0.16em] text-[#8F98A6] uppercase">
+                    <div className="text-xs font-semibold tracking-[0.16em] text-fg-muted uppercase">
                       Business Hours
                     </div>
-                    <p className="mt-1 text-sm text-white">{settings.businessHours}</p>
+                    <p className="mt-1 text-sm text-fg-primary">{settings.businessHours}</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/book"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF]"
+                className="btn-pahadi inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-sm font-semibold"
               >
                 <CalendarCheck className="h-4 w-4" />
                 Book Your Wash
@@ -98,32 +98,33 @@ export function ContactSection({ settings }: { settings: PublicSiteSettings }) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-[#1C2027] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:border-emerald-400"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-success-border bg-surface px-5 py-3.5 text-sm font-semibold text-fg-primary transition-colors hover:border-success hover:bg-surface-hover"
               >
-                <MessageCircle className="h-4 w-4 text-emerald-400" />
+                <MessageCircle className="h-4 w-4 text-success-fg" />
                 WhatsApp Us
               </a>
             </div>
           </div>
 
-          <div className="flex flex-col overflow-hidden rounded-xl border border-[#2A303A] bg-[#15181E] lg:col-span-7">
-            <div className="relative min-h-[360px] flex-1 bg-[#1C2027]">
+          <div className="flex flex-col overflow-hidden rounded-xl border border-hairline bg-surface surface-shadow lg:col-span-7">
+            <div className="relative min-h-[320px] flex-1 bg-surface-elevated sm:min-h-[380px]">
               {settings.mapsEmbedUrl ? (
                 <iframe
                   src={settings.mapsEmbedUrl}
                   title={`${settings.brandName} Studio Location Map`}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  className="h-full min-h-[360px] w-full border-0 grayscale-[0.4] contrast-[1.08]"
+                  className="h-full min-h-[320px] w-full border-0 sm:min-h-[380px]"
+                  style={{ filter: "var(--map-filter)" }}
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-[#8F98A6]">
+                <div className="flex h-full items-center justify-center text-sm text-fg-muted">
                   Map location configurable from Admin Settings
                 </div>
               )}
             </div>
-            <div className="flex items-center justify-between border-t border-[#2A303A] bg-[#15181E] px-6 py-4">
-              <span className="text-xs text-[#C5CBD3]">
+            <div className="pahadi-jewel-panel flex flex-wrap items-center justify-between gap-2 border-t border-banner-border px-5 py-4 sm:px-6">
+              <span className="text-xs text-banner-fg-secondary">
                 {settings.addressLine2 || settings.cityStatePin}
               </span>
               {settings.mapsLinkUrl && (
@@ -131,7 +132,7 @@ export function ContactSection({ settings }: { settings: PublicSiteSettings }) {
                   href={settings.mapsLinkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1677FF] hover:text-[#2C86FF]"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-banner-gold hover:text-banner-fg"
                 >
                   Open in Google Maps
                   <ExternalLink className="h-3.5 w-3.5" />

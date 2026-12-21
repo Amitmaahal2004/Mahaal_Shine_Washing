@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { Plus, Trash2, X, Loader2, Upload, Pencil, AlertCircle } from "lucide-react";
 import { DEFAULT_IMAGES } from "@/lib/constants";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface GalleryRow {
   id: string;
@@ -35,6 +37,7 @@ const EMPTY_GALLERY = {
 };
 
 export function GalleryManager() {
+  const toast = useToast();
   const [items, setItems] = useState<GalleryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | "NEW" | null>(null);
@@ -42,6 +45,7 @@ export function GalleryManager() {
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,23 +124,34 @@ export function GalleryManager() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this gallery item?")) return;
-    const res = await fetch(`/api/admin/gallery/${id}`, { method: "DELETE" });
-    if (res.ok) await load();
+  const handleDelete = (id: string) => {
+    setDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    const res = await fetch(`/api/admin/gallery/${deleteId}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success("Gallery item deleted");
+      setDeleteId(null);
+      await load();
+    } else {
+      toast.error("Delete failed", "You may lack permission to delete gallery items.");
+      setDeleteId(null);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold tracking-[0.22em] text-[#1677FF] uppercase">
+          <div className="text-[11px] font-semibold tracking-[0.22em] text-accent-text uppercase">
             Showcase Media
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white">
+          <h1 className="mt-1 font-display text-3xl font-bold text-fg-primary">
             Gallery Manager
           </h1>
-          <p className="mt-1 text-sm text-[#8F98A6]">
+          <p className="mt-1 text-sm text-fg-muted">
             Upload detailing photos, Before &amp; After sliders, and studio video reels.
           </p>
         </div>
@@ -147,7 +162,7 @@ export function GalleryManager() {
             setEditingId("NEW");
             setError(null);
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#2C86FF]"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Plus className="h-4 w-4" />
           Add Media
@@ -155,40 +170,40 @@ export function GalleryManager() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-fg">
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-[#8F98A6]">
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#1677FF]" />
+        <div className="py-12 text-center text-fg-muted">
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent-text" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {items.map((item) => (
             <div
               key={item.id}
-              className="overflow-hidden rounded-xl border border-[#2A303A] bg-[#15181E]"
+              className="overflow-hidden rounded-xl border border-hairline bg-surface surface-shadow"
             >
-              <div className="relative aspect-[16/10] w-full bg-[#101114]">
+              <div className="relative aspect-[16/10] w-full bg-surface-elevated">
                 <Image
                   src={item.afterImageUrl ?? item.imageUrl}
                   alt={item.title}
                   fill
-                  sizes="400px"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw"
                   className="object-cover"
                 />
-                <span className="absolute top-3 left-3 rounded bg-[#101114]/90 px-2.5 py-1 text-[10px] font-semibold text-[#1677FF] uppercase">
+                <span className="absolute top-3 left-3 rounded border border-media-badge-border bg-media-badge-bg px-2.5 py-1 text-[10px] font-semibold text-accent-text uppercase backdrop-blur-sm">
                   {item.mediaType.replace("_", " ")}
                 </span>
               </div>
               <div className="p-4">
-                <h3 className="font-display text-sm font-semibold text-white truncate">
+                <h3 className="truncate font-display text-sm font-semibold text-fg-primary">
                   {item.title}
                 </h3>
-                <p className="mt-0.5 text-xs text-[#8F98A6] truncate">
+                <p className="mt-0.5 truncate text-xs text-fg-muted">
                   {item.vehicleLabel ?? item.category}
                 </p>
                 <div className="mt-4 flex justify-end gap-2">
@@ -210,14 +225,14 @@ export function GalleryManager() {
                       });
                       setEditingId(item.id);
                     }}
-                    className="rounded-lg border border-[#2A303A] p-2 text-[#C5CBD3] hover:border-[#1677FF]"
+                    className="rounded-lg border border-hairline p-2 text-fg-secondary hover:border-accent hover:text-fg-primary"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(item.id)}
-                    className="rounded-lg border border-[#2A303A] p-2 text-[#8F98A6] hover:border-rose-500/50 hover:text-rose-300"
+                    className="rounded-lg border border-hairline p-2 text-fg-muted hover:border-danger-border hover:text-danger-fg"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -229,36 +244,40 @@ export function GalleryManager() {
       )}
 
       {editingId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSave}
-            className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#2A303A] bg-[#15181E] p-6"
+            className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-hairline bg-surface p-5 elevated-shadow sm:p-6"
           >
-            <div className="flex items-center justify-between border-b border-[#2A303A] pb-4">
-              <h2 className="font-display text-lg font-bold text-white">
+            <div className="flex items-center justify-between border-b border-hairline pb-4">
+              <h2 className="font-display text-lg font-bold text-fg-primary">
                 {editingId === "NEW" ? "Add Gallery Item" : "Edit Gallery Item"}
               </h2>
-              <button type="button" onClick={() => setEditingId(null)}>
-                <X className="h-4 w-4 text-[#C5CBD3]" />
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="rounded-lg border border-hairline p-1.5 text-fg-secondary hover:text-fg-primary"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Title</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Title</label>
                 <input
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs text-[#C5CBD3]">Category</label>
+                  <label className="mb-1 block text-xs text-fg-secondary">Category</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                   >
                     <option value="BEFORE_AFTER">Before &amp; After</option>
                     <option value="DETAILING">Detailing</option>
@@ -267,11 +286,11 @@ export function GalleryManager() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-[#C5CBD3]">Media Type</label>
+                  <label className="mb-1 block text-xs text-fg-secondary">Media Type</label>
                   <select
                     value={form.mediaType}
                     onChange={(e) => setForm({ ...form, mediaType: e.target.value })}
-                    className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                   >
                     <option value="IMAGE">Image</option>
                     <option value="BEFORE_AFTER">Before &amp; After Pair</option>
@@ -280,17 +299,17 @@ export function GalleryManager() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">
+                <label className="mb-1 block text-xs text-fg-secondary">
                   {form.mediaType === "BEFORE_AFTER" ? "Before Image URL" : "Image / Poster URL"}
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     required
                     value={form.imageUrl}
                     onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                    className="flex-1 rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                    className="flex-1 rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                   />
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#2A303A] bg-[#1C2027] px-3 py-2 text-xs text-white">
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-hairline bg-surface-elevated px-3 py-2 text-xs text-fg-primary hover:border-accent">
                     <Upload className="h-3.5 w-3.5" />
                     {uploadingField === "imageUrl" ? "..." : "Upload"}
                     <input
@@ -307,14 +326,14 @@ export function GalleryManager() {
               </div>
               {form.mediaType === "BEFORE_AFTER" && (
                 <div>
-                  <label className="mb-1 block text-xs text-[#C5CBD3]">After Image URL</label>
-                  <div className="flex gap-2">
+                  <label className="mb-1 block text-xs text-fg-secondary">After Image URL</label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
                     <input
                       value={form.afterImageUrl}
                       onChange={(e) => setForm({ ...form, afterImageUrl: e.target.value })}
-                      className="flex-1 rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                      className="flex-1 rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                     />
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#2A303A] bg-[#1C2027] px-3 py-2 text-xs text-white">
+                    <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-hairline bg-surface-elevated px-3 py-2 text-xs text-fg-primary hover:border-accent">
                       <Upload className="h-3.5 w-3.5" />
                       {uploadingField === "afterImageUrl" ? "..." : "Upload"}
                       <input
@@ -332,47 +351,47 @@ export function GalleryManager() {
               )}
               {form.mediaType === "VIDEO" && (
                 <div>
-                  <label className="mb-1 block text-xs text-[#C5CBD3]">
+                  <label className="mb-1 block text-xs text-fg-secondary">
                     Video URL (YouTube or direct MP4)
                   </label>
                   <input
                     value={form.videoUrl}
                     onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                    className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                   />
                 </div>
               )}
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Vehicle Label</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Vehicle Label</label>
                 <input
                   value={form.vehicleLabel}
                   onChange={(e) => setForm({ ...form, vehicleLabel: e.target.value })}
                   placeholder="e.g., Porsche Panamera • Jet Black"
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[#C5CBD3]">Caption</label>
+                <label className="mb-1 block text-xs text-fg-secondary">Caption</label>
                 <textarea
                   rows={2}
                   value={form.caption}
                   onChange={(e) => setForm({ ...form, caption: e.target.value })}
-                  className="w-full rounded-lg border border-[#2A303A] bg-[#101114] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-hairline bg-surface-input px-3 py-2 text-sm text-fg-primary"
                 />
               </div>
             </div>
-            <div className="mt-6 flex justify-end gap-3 border-t border-[#2A303A] pt-4">
+            <div className="mt-6 flex justify-end gap-3 border-t border-hairline pt-4">
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="rounded-lg border border-[#2A303A] px-4 py-2 text-xs text-[#C5CBD3]"
+                className="rounded-lg border border-hairline px-4 py-2 text-xs font-medium text-fg-secondary hover:text-fg-primary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1677FF] px-5 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save
@@ -381,6 +400,14 @@ export function GalleryManager() {
           </form>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteId)}
+        title="Delete Gallery Item?"
+        message="Remove this item from the public studio gallery?"
+        confirmLabel="Delete Item"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

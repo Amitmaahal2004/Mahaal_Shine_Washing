@@ -1,19 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requireAnyPermission } from "@/lib/auth";
 import { timeSlotSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requireAnyPermission(["bookings.manage", "settings.edit"]);
   if (error) return error;
 
   try {
@@ -26,9 +23,14 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    const slot = await prisma.timeSlot.update({
-      where: { id },
-      data: parsed.data,
+    const slot = await prisma.timeSlot.update({ where: { id }, data: parsed.data });
+    await writeAuditLog({
+      user,
+      action: "TIME_SLOT_UPDATED",
+      entityType: "TimeSlot",
+      entityId: slot.id,
+      metadata: { label: slot.label, capacity: slot.capacity, isActive: slot.isActive },
+      req,
     });
     return NextResponse.json({ slot });
   } catch (err) {
@@ -41,12 +43,19 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requireAnyPermission(["bookings.manage", "settings.edit"]);
   if (error) return error;
 
   try {
     const { id } = await context.params;
     await prisma.timeSlot.delete({ where: { id } });
+    await writeAuditLog({
+      user,
+      action: "TIME_SLOT_DELETED",
+      entityType: "TimeSlot",
+      entityId: id,
+      req,
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     return jsonError(err, "Failed to delete time slot.");

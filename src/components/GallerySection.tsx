@@ -6,6 +6,7 @@ import { Play, MoveHorizontal, X, Maximize2 } from "lucide-react";
 import { GALLERY_CATEGORIES } from "@/lib/constants";
 import { cn, getYoutubeEmbedUrl } from "@/lib/format";
 import { SectionHeading } from "./MotionPrimitives";
+import { KulluBand } from "./PahadiAccents";
 
 export interface GalleryViewItem {
   id: string;
@@ -43,10 +44,11 @@ function BeforeAfterSlider({
   }, []);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#2A303A] bg-[#1C2027]">
+    <div className="overflow-hidden rounded-2xl border border-hairline bg-surface elevated-shadow">
+      <KulluBand height={10} idSuffix="gallery" />
       <div
         ref={containerRef}
-        className="relative aspect-[16/9] w-full cursor-ew-resize select-none overflow-hidden touch-none"
+        className="relative aspect-[16/10] w-full max-h-[760px] cursor-ew-resize select-none overflow-hidden touch-none sm:aspect-[16/9] xl:aspect-[21/9]"
         onPointerDown={(e) => {
           setDragging(true);
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -73,53 +75,53 @@ function BeforeAfterSlider({
           src={afterUrl}
           alt={`${title} — After detailing`}
           fill
-          sizes="(max-width: 1024px) 100vw, 1200px"
-          className="object-cover pointer-events-none"
+          sizes="(max-width: 1024px) 100vw, 1920px"
+          className="pointer-events-none object-cover"
           draggable={false}
         />
 
         {/* Before image (clipped left side) */}
         <div
-          className="absolute inset-0 overflow-hidden pointer-events-none"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         >
           <Image
             src={beforeUrl}
             alt={`${title} — Before wash`}
             fill
-            sizes="(max-width: 1024px) 100vw, 1200px"
+            sizes="(max-width: 1024px) 100vw, 1920px"
             className="object-cover"
             draggable={false}
           />
         </div>
 
         {/* Labels */}
-        <div className="pointer-events-none absolute top-4 left-4 rounded border border-[#2A303A] bg-[#101114]/90 px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-[#C5CBD3] uppercase">
+        <div className="pointer-events-none absolute top-3 left-3 rounded border border-media-badge-border bg-media-badge-bg px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-media-badge-fg uppercase backdrop-blur-sm sm:top-4 sm:left-4 sm:text-[11px]">
           Before
         </div>
-        <div className="pointer-events-none absolute top-4 right-4 rounded border border-[#1677FF]/60 bg-[#101114]/90 px-3 py-1 text-[11px] font-semibold tracking-[0.18em] text-white uppercase">
+        <div className="pointer-events-none absolute top-3 right-3 rounded border border-accent-border bg-media-badge-bg px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-accent-text uppercase backdrop-blur-sm sm:top-4 sm:right-4 sm:text-[11px]">
           After
         </div>
 
         {/* Divider handle */}
         <div
-          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white"
+          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[var(--slider-handle-bar)]"
           style={{ left: `${position}%` }}
         >
-          <div className="absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#1677FF] text-white">
+          <div className="absolute top-1/2 left-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--slider-handle-bar)] bg-accent text-on-accent sm:h-11 sm:w-11">
             <MoveHorizontal className="h-5 w-5" />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col justify-between gap-2 border-t border-[#2A303A] bg-[#15181E] px-6 py-4 sm:flex-row sm:items-center">
+      <div className="pahadi-jewel-panel flex flex-col justify-between gap-2 border-t border-banner-border px-5 py-4 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <h3 className="font-display text-base font-semibold text-white">{title}</h3>
+          <h3 className="font-display text-base font-semibold text-banner-fg">{title}</h3>
           {vehicleLabel && (
-            <p className="text-xs text-[#8F98A6]">{vehicleLabel}</p>
+            <p className="text-xs text-banner-fg-muted">{vehicleLabel}</p>
           )}
         </div>
-        <span className="text-[11px] font-medium tracking-[0.14em] text-[#1677FF] uppercase">
+        <span className="text-[11px] font-semibold tracking-[0.14em] text-banner-gold uppercase">
           Drag slider to compare
         </span>
       </div>
@@ -144,7 +146,6 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
       category === "ALL"
         ? items
         : items.filter((item) => item.category === category);
-    // Avoid duplicating the hero slider when viewing ALL
     if (category === "ALL" && beforeAfterHero) {
       return base.filter((i) => i.id !== beforeAfterHero.id);
     }
@@ -154,9 +155,9 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
   return (
     <section
       id="gallery"
-      className="border-b border-[#2A303A] bg-[#101114] py-20 lg:py-28"
+      className="border-b border-hairline bg-bg-primary py-16 sm:py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="site-container">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <SectionHeading
             eyebrow="Studio Gallery"
@@ -173,8 +174,8 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
                 className={cn(
                   "rounded-full border px-4 py-2 text-xs font-medium transition-colors",
                   category === cat.value
-                    ? "border-[#1677FF] bg-[#1677FF]/15 text-white"
-                    : "border-[#2A303A] bg-[#15181E] text-[#C5CBD3] hover:border-[#C5CBD3]/40 hover:text-white"
+                    ? "border-accent bg-accent-soft-strong text-accent-text"
+                    : "border-hairline bg-surface text-fg-secondary hover:border-hairline-strong hover:text-fg-primary"
                 )}
               >
                 {cat.label}
@@ -197,10 +198,15 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
             </div>
           )}
 
-        {/* Masonry / Clean Grid */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Clean Responsive Grid */}
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filtered
-            .filter((i) => category !== "BEFORE_AFTER" || !i.afterImageUrl || i.id !== beforeAfterHero?.id)
+            .filter(
+              (i) =>
+                category !== "BEFORE_AFTER" ||
+                !i.afterImageUrl ||
+                i.id !== beforeAfterHero?.id
+            )
             .map((item) => {
               const isVideo = item.mediaType === "VIDEO";
               return (
@@ -208,39 +214,51 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveModal(item)}
-                  className="group relative overflow-hidden rounded-xl border border-[#2A303A] bg-[#1C2027] text-left transition-colors hover:border-[#1677FF]/60"
+                  className="group relative overflow-hidden rounded-xl border border-hairline bg-surface text-left surface-shadow transition-colors hover:border-accent"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden">
                     <Image
                       src={item.afterImageUrl ?? item.imageUrl}
                       alt={item.title}
                       fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101114] via-[#101114]/20 to-transparent" />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(to top, var(--media-scrim-start) 0%, var(--media-scrim-mid) 45%, transparent 100%)",
+                      }}
+                    />
 
                     {isVideo ? (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/60 bg-[#101114]/80 text-white transition-transform group-hover:scale-105">
+                        <span
+                          className="flex h-14 w-14 items-center justify-center rounded-full border text-media-fg transition-transform group-hover:scale-105"
+                          style={{
+                            backgroundColor: "var(--media-play-bg)",
+                            borderColor: "var(--media-play-border)",
+                          }}
+                        >
                           <Play className="ml-0.5 h-6 w-6 fill-current" />
                         </span>
                       </div>
                     ) : (
-                      <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-lg border border-[#2A303A] bg-[#101114]/80 text-[#C5CBD3] opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-lg border border-media-badge-border bg-media-badge-bg text-media-badge-fg opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
                         <Maximize2 className="h-3.5 w-3.5" />
                       </span>
                     )}
 
                     <div className="absolute right-0 bottom-0 left-0 p-5">
-                      <div className="text-[10px] font-semibold tracking-[0.18em] text-[#1677FF] uppercase">
+                      <div className="text-[10px] font-semibold tracking-[0.18em] text-media-accent uppercase">
                         {isVideo ? "Studio Video" : item.category.replace("_", " / ")}
                       </div>
-                      <h3 className="mt-1 font-display text-base font-semibold text-white">
+                      <h3 className="mt-1 font-display text-base font-semibold text-media-fg">
                         {item.title}
                       </h3>
                       {item.vehicleLabel && (
-                        <p className="mt-0.5 text-xs text-[#C5CBD3]">
+                        <p className="mt-0.5 text-xs text-media-fg-muted">
                           {item.vehicleLabel}
                         </p>
                       )}
@@ -255,26 +273,26 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
       {/* Lightbox / Video Modal */}
       {activeModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0C0F]/92 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay-lightbox p-4 backdrop-blur-sm"
           onClick={() => setActiveModal(null)}
           role="dialog"
           aria-modal="true"
           aria-label={activeModal.title}
         >
           <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-xl border border-[#2A303A] bg-[#15181E]"
+            className="relative max-h-[92dvh] w-full max-w-5xl overflow-y-auto rounded-xl border border-hairline bg-surface elevated-shadow"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setActiveModal(null)}
               aria-label="Close preview"
-              className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-[#2A303A] bg-[#101114]/90 text-white hover:border-white"
+              className="absolute top-4 right-4 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-media-badge-border bg-media-badge-bg text-media-badge-fg transition-colors hover:border-accent"
             >
               <X className="h-4 w-4" />
             </button>
 
-            <div className="relative aspect-[16/9] w-full bg-[#101114]">
+            <div className="relative aspect-[16/9] w-full bg-bg-footer">
               {activeModal.mediaType === "VIDEO" && activeModal.videoUrl ? (
                 (() => {
                   const yt = getYoutubeEmbedUrl(activeModal.videoUrl);
@@ -305,11 +323,11 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
                     src={activeModal.afterImageUrl ?? activeModal.imageUrl}
                     alt={activeModal.title}
                     fill
-                    sizes="900px"
+                    sizes="(max-width: 1024px) 100vw, 1024px"
                     className="object-contain"
                   />
                   {activeModal.mediaType === "VIDEO" && !activeModal.videoUrl && (
-                    <div className="absolute inset-x-4 bottom-4 rounded-lg border border-[#2A303A] bg-[#101114]/90 px-4 py-2.5 text-center text-xs text-[#C5CBD3]">
+                    <div className="absolute inset-x-4 bottom-4 rounded-lg border border-media-badge-border bg-media-badge-bg px-4 py-2.5 text-center text-xs text-media-badge-fg backdrop-blur-sm">
                       Attach a YouTube or MP4 reel URL in Admin &rarr; Gallery to enable video playback here.
                     </div>
                   )}
@@ -317,19 +335,19 @@ export function GallerySection({ items }: { items: GalleryViewItem[] }) {
               )}
             </div>
 
-            <div className="border-t border-[#2A303A] p-5 sm:p-6">
+            <div className="border-t border-hairline p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-semibold text-white">
+                <h3 className="font-display text-lg font-semibold text-fg-primary">
                   {activeModal.title}
                 </h3>
                 {activeModal.vehicleLabel && (
-                  <span className="rounded border border-[#2A303A] bg-[#1C2027] px-2.5 py-1 text-xs text-[#C5CBD3]">
+                  <span className="rounded border border-hairline bg-surface-elevated px-2.5 py-1 text-xs text-fg-secondary">
                     {activeModal.vehicleLabel}
                   </span>
                 )}
               </div>
               {activeModal.caption && (
-                <p className="mt-2 text-sm text-[#8F98A6]">{activeModal.caption}</p>
+                <p className="mt-2 text-sm text-fg-muted">{activeModal.caption}</p>
               )}
             </div>
           </div>

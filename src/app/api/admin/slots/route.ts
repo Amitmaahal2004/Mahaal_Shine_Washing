@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requireAnyPermission } from "@/lib/auth";
 import { timeSlotSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireAnyPermission(["bookings.view", "bookings.manage", "settings.view"]);
   if (error) return error;
 
   try {
@@ -17,9 +14,7 @@ export async function GET() {
       prisma.timeSlot.findMany({
         orderBy: [{ sortOrder: "asc" }, { startTime: "asc" }],
       }),
-      prisma.blockedDate.findMany({
-        orderBy: { date: "asc" },
-      }),
+      prisma.blockedDate.findMany({ orderBy: { date: "asc" } }),
     ]);
     return NextResponse.json({ slots, blockedDates });
   } catch (err) {
@@ -29,7 +24,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requireAnyPermission(["bookings.manage", "settings.edit"]);
   if (error) return error;
 
   try {
@@ -42,8 +37,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const slot = await prisma.timeSlot.create({
-      data: parsed.data,
+    const slot = await prisma.timeSlot.create({ data: parsed.data });
+    await writeAuditLog({
+      user,
+      action: "TIME_SLOT_CREATED",
+      entityType: "TimeSlot",
+      entityId: slot.id,
+      metadata: { label: slot.label, capacity: slot.capacity },
+      req,
     });
     return NextResponse.json({ slot }, { status: 201 });
   } catch (err) {

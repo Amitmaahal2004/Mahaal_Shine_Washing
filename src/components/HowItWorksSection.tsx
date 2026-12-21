@@ -35,8 +35,8 @@ const STEPS = [
 
 export function HowItWorksSection() {
   return (
-    <section className="border-b border-[#2A303A] bg-[#101114] py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+    <section className="border-b border-hairline bg-bg-primary py-16 sm:py-20 lg:py-28">
+      <div className="site-container">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <SectionHeading
             eyebrow="How It Works"
@@ -45,17 +45,21 @@ export function HowItWorksSection() {
           />
           <Link
             href="/book"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1677FF] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2C86FF]"
+            className="btn-pahadi inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold"
           >
             Start Booking
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="relative mt-14">
-          {/* Desktop precision track */}
+        <div className="relative mt-12 sm:mt-14">
+          {/* Desktop precision tricolor track */}
           <div
-            className="pointer-events-none absolute top-7 right-8 left-8 hidden h-px bg-[#2A303A] lg:block"
+            className="pointer-events-none absolute top-7 right-8 left-8 hidden h-[2px] rounded-full lg:block"
+            style={{
+              backgroundImage:
+                "linear-gradient(90deg, var(--heritage-bright) 0%, var(--accent) 50%, var(--brass-bright) 100%)",
+            }}
             aria-hidden="true"
           />
 
@@ -66,17 +70,23 @@ export function HowItWorksSection() {
                 <Reveal key={step.number} delay={idx * 0.07}>
                   <div className="relative">
                     <div className="relative z-10 flex items-center gap-4">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#2A303A] bg-[#1C2027]">
-                        <Icon className="h-5 w-5 text-[#1677FF]" />
+                      <div
+                        className="flex h-14 w-14 items-center justify-center rounded-xl border border-banner-border text-banner-gold elevated-shadow"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(145deg, var(--banner-bg) 0%, var(--banner-bg-2) 100%)",
+                        }}
+                      >
+                        <Icon className="h-5 w-5" />
                       </div>
-                      <span className="font-display text-xs font-semibold tracking-[0.2em] text-[#8F98A6]">
+                      <span className="font-display text-xs font-semibold tracking-[0.2em] text-fg-muted">
                         STEP {step.number}
                       </span>
                     </div>
-                    <h3 className="mt-6 font-display text-xl font-semibold text-white">
+                    <h3 className="mt-6 font-display text-xl font-semibold text-fg-primary">
                       {step.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#8F98A6]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-fg-muted">
                       {step.description}
                     </p>
                   </div>

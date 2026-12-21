@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
-import { requireAdmin } from "@/lib/auth";
+import { requireAnyPermission } from "@/lib/auth";
 import {
   csrfForbiddenResponse,
   detectImageExtension,
@@ -13,8 +13,21 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requireAnyPermission([
+    "gallery.create",
+    "gallery.edit",
+    "services.create",
+    "services.edit",
+    "website_content.edit",
+    "settings.edit",
+  ]);
   if (error) return error;
+  if (user.dashboardType !== "ADMIN" && !user.isSuperAdmin) {
+    return NextResponse.json(
+      { error: "Forbidden. Admin access required." },
+      { status: 403 }
+    );
+  }
 
   try {
     const formData = await req.formData();

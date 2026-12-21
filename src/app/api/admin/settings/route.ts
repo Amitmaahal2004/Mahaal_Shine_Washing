@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { getPublicSettings } from "@/lib/data";
 import { siteSettingsSchema } from "@/lib/validation";
-import {
-  csrfForbiddenResponse,
-  jsonError,
-  verifySameOrigin,
-} from "@/lib/security";
+import { writeAuditLog } from "@/lib/audit";
+import { csrfForbiddenResponse, jsonError, verifySameOrigin } from "@/lib/security";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requirePermission("settings.view");
   if (error) return error;
 
   const settings = await getPublicSettings();
@@ -20,7 +17,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   if (!verifySameOrigin(req)) return csrfForbiddenResponse();
-  const { error } = await requireAdmin();
+  const { user, error } = await requirePermission("settings.edit");
   if (error) return error;
 
   try {
@@ -46,6 +43,15 @@ export async function PATCH(req: Request) {
         whatsappNumber: parsed.data.whatsappNumber.replace(/[^\d]/g, ""),
         heroVideoUrl: parsed.data.heroVideoUrl || null,
       },
+    });
+
+    await writeAuditLog({
+      user,
+      action: "SETTINGS_UPDATED",
+      entityType: "SiteSetting",
+      entityId: "1",
+      metadata: { brandName: updated.brandName, taxEnabled: updated.taxEnabled, taxRatePercent: updated.taxRatePercent },
+      req,
     });
 
     revalidatePath("/", "layout");
