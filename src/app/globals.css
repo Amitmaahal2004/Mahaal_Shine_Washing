@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-obsidian: #101114;
+  --color-charcoal: #1c2027;
+  --color-surface: #15181e;
+  --color-surface-elevated: #222731;
+  --color-hairline: #2a303a;
+  --color-electric: #1677ff;
+  --color-electric-hover: #2c86ff;
+  --color-silver: #c5cbd3;
+  --color-silver-muted: #8f98a6;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+}
+
+:root {
+  --bg-primary: #101114;
+  --bg-secondary: #1c2027;
+  --accent: #1677ff;
+  --silver: #c5cbd3;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #101114;
+  color: #ffffff;
+}
+
+body {
+  background-color: #101114;
+  color: #ffffff;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(22, 119, 255, 0.35);
+  color: #ffffff;
+}
+
+/* Precision thin scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101114;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a303a;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4654;
+}
+
+/* Subtle architectural grid hairline accent */
+.studio-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(197, 203, 211, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 203, 211, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+}

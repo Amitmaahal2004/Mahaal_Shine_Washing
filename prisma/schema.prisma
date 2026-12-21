@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("ADMIN")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Service {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  name             String
+  shortDescription String
+  description      String
+  category         String    @default("WASH")
+  imageUrl         String
+  durationMinutes  Int       @default(60)
+  highlights       String    @default("[]")
+  priceHatchback   Int
+  priceSedan       Int
+  priceSuv         Int
+  priceLuxury      Int
+  isFeatured       Boolean   @default(false)
+  isActive         Boolean   @default(true)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  bookings         Booking[]
+
+  @@index([isActive, sortOrder])
+  @@index([category])
+}
+
+model TimeSlot {
+  id        String    @id @default(cuid())
+  label     String
+  startTime String    @unique
+  endTime   String
+  capacity  Int       @default(2)
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+
+  @@index([isActive, sortOrder])
+}
+
+model BlockedDate {
+  id        String   @id @default(cuid())
+  date      String   @unique
+  reason    String   @default("Studio Maintenance")
+  createdAt DateTime @default(now())
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  mobile    String    @unique
+  email     String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+
+  @@index([createdAt])
+}
+
+model Booking {
+  id            String              @id @default(cuid())
+  bookingCode   String              @unique
+  customerId    String
+  customer      Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerName  String
+  mobile        String
+  carBrand      String
+  carModel      String
+  carType       String
+  serviceId     String
+  service       Service             @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceName   String
+  servicePrice  Int
+  bookingDate   String
+  timeSlotId    String
+  timeSlot      TimeSlot            @relation(fields: [timeSlotId], references: [id], onDelete: Restrict)
+  timeSlotLabel String
+  notes         String?
+  status        String              @default("PENDING")
+  source        String              @default("WEBSITE")
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  notifications AdminNotification[]
+
+  @@index([bookingDate, timeSlotId, status])
+  @@index([bookingDate, status])
+  @@index([mobile, bookingCode])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AdminNotification {
+  id        String   @id @default(cuid())
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
+model GalleryItem {
+  id            String   @id @default(cuid())
+  title         String
+  caption       String?
+  category      String   @default("DETAILING")
+  mediaType     String   @default("IMAGE")
+  imageUrl      String
+  afterImageUrl String?
+  videoUrl      String?
+  vehicleLabel  String?
+  isFeatured    Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, category, sortOrder])
+}
+
+model Testimonial {
+  id           String   @id @default(cuid())
+  customerName String
+  vehicle      String
+  serviceName  String?
+  rating       Int      @default(5)
+  quote        String
+  isFeatured   Boolean  @default(true)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model FaqItem {
+  id        String  @id @default(cuid())
+  question  String
+  answer    String
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  @@index([isActive, sortOrder])
+}
+
+model SiteSetting {
+  id             Int      @id @default(1)
+  brandName      String   @default("Maahal SYNDICATE")
+  brandTagline   String   @default("Precision Automotive Detailing Studio")
+  phone          String   @default("+91 98200 45120")
+  whatsappNumber String   @default("919820045120")
+  email          String   @default("concierge@maahalsyndicate.com")
+  addressLine1   String   @default("Unit 14, Obsidian Trade Park, 100 Feet Road")
+  addressLine2   String   @default("Indiranagar, Bengaluru")
+  cityStatePin   String   @default("Karnataka 560038")
+  mapsEmbedUrl   String   @default("https://www.openstreetmap.org/export/embed.html?bbox=77.6300%2C12.9640%2C77.6520%2C12.9820&layer=mapnik&marker=12.9716%2C77.6412")
+  mapsLinkUrl    String   @default("https://maps.google.com/?q=100+Feet+Road+Indiranagar+Bengaluru")
+  businessHours  String   @default("Mon – Sun: 08:30 AM – 08:30 PM")
+  currencyCode   String   @default("INR")
+  currencySymbol String   @default("₹")
+  instagramUrl   String   @default("https://instagram.com/maahalsyndicate")
+  youtubeUrl     String   @default("https://youtube.com/@maahalsyndicate")
+  facebookUrl    String   @default("https://facebook.com/maahalsyndicate")
+  seoTitle       String   @default("Maahal SYNDICATE — Premium Car Wash & Automotive Detailing Studio")
+  seoDescription String   @default("Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.")
+  heroVideoUrl   String?
+  updatedAt      DateTime @updatedAt
+}

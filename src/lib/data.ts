@@ -1,0 +1,213 @@
+import { prisma } from "./prisma";
+import { parseHighlights } from "./format";
+
+export interface PublicSiteSettings {
+  id: number;
+  brandName: string;
+  brandTagline: string;
+  phone: string;
+  whatsappNumber: string;
+  email: string;
+  addressLine1: string;
+  addressLine2: string;
+  cityStatePin: string;
+  mapsEmbedUrl: string;
+  mapsLinkUrl: string;
+  businessHours: string;
+  currencyCode: string;
+  currencySymbol: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  facebookUrl: string;
+  seoTitle: string;
+  seoDescription: string;
+  heroVideoUrl: string | null;
+}
+
+export const FALLBACK_SETTINGS: PublicSiteSettings = {
+  id: 1,
+  brandName: "Maahal SYNDICATE",
+  brandTagline: "Precision Automotive Detailing Studio",
+  phone: "+91 98200 45120",
+  whatsappNumber: "919820045120",
+  email: "concierge@maahalsyndicate.com",
+  addressLine1: "Unit 14, Obsidian Trade Park, 100 Feet Road",
+  addressLine2: "Indiranagar, Bengaluru",
+  cityStatePin: "Karnataka 560038",
+  mapsEmbedUrl:
+    "https://www.openstreetmap.org/export/embed.html?bbox=77.6300%2C12.9640%2C77.6520%2C12.9820&layer=mapnik&marker=12.9716%2C77.6412",
+  mapsLinkUrl: "https://maps.google.com/?q=100+Feet+Road+Indiranagar+Bengaluru",
+  businessHours: "Mon – Sun: 08:30 AM – 08:30 PM",
+  currencyCode: "INR",
+  currencySymbol: "₹",
+  instagramUrl: "https://instagram.com/maahalsyndicate",
+  youtubeUrl: "https://youtube.com/@maahalsyndicate",
+  facebookUrl: "https://facebook.com/maahalsyndicate",
+  seoTitle: "Maahal SYNDICATE — Premium Car Wash & Automotive Detailing Studio",
+  seoDescription:
+    "Precision car wash, deep interior detailing, paint correction, and ceramic coating studio. Book your detailing bay online in seconds.",
+  heroVideoUrl: null,
+};
+
+export async function getPublicSettings(): Promise<PublicSiteSettings> {
+  try {
+    const row = await prisma.siteSetting.findUnique({ where: { id: 1 } });
+    if (!row) return FALLBACK_SETTINGS;
+    return {
+      id: row.id,
+      brandName: row.brandName,
+      brandTagline: row.brandTagline,
+      phone: row.phone,
+      whatsappNumber: row.whatsappNumber,
+      email: row.email,
+      addressLine1: row.addressLine1,
+      addressLine2: row.addressLine2,
+      cityStatePin: row.cityStatePin,
+      mapsEmbedUrl: row.mapsEmbedUrl,
+      mapsLinkUrl: row.mapsLinkUrl,
+      businessHours: row.businessHours,
+      currencyCode: row.currencyCode,
+      currencySymbol: row.currencySymbol,
+      instagramUrl: row.instagramUrl,
+      youtubeUrl: row.youtubeUrl,
+      facebookUrl: row.facebookUrl,
+      seoTitle: row.seoTitle,
+      seoDescription: row.seoDescription,
+      heroVideoUrl: row.heroVideoUrl,
+    };
+  } catch {
+    return FALLBACK_SETTINGS;
+  }
+}
+
+export async function getActiveServices() {
+  const rows = await prisma.service.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  return rows.map((s) => ({
+    ...s,
+    highlightsList: parseHighlights(s.highlights),
+  }));
+}
+
+export async function getServiceBySlug(slug: string) {
+  const row = await prisma.service.findUnique({
+    where: { slug },
+  });
+  if (!row || !row.isActive) return null;
+  return {
+    ...row,
+    highlightsList: parseHighlights(row.highlights),
+  };
+}
+
+export async function getActiveGalleryItems() {
+  return prisma.galleryItem.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+}
+
+export async function getActiveTestimonials() {
+  return prisma.testimonial.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+}
+
+export async function getActiveFaqs() {
+  return prisma.faqItem.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }],
+  });
+}
+
+export async function getActiveTimeSlots() {
+  return prisma.timeSlot.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { startTime: "asc" }],
+  });
+}
+
+export async function getSlotAvailability(date: string) {
+  const [slots, blocked, activeBookings] = await Promise.all([
+    prisma.timeSlot.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { startTime: "asc" }],
+    }),
+    prisma.blockedDate.findUnique({ where: { date } }),
+    prisma.booking.groupBy({
+      by: ["timeSlotId"],
+      where: {
+        bookingDate: date,
+        status: { not: "CANCELLED" },
+      },
+      _count: { _all: true },
+    }),
+  ]);
+
+  if (blocked) {
+    return {
+      date,
+      isBlocked: true,
+      blockedReason: blocked.reason,
+      slots: slots.map((slot) => ({
+        id: slot.id,
+        label: slot.label,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        capacity: slot.capacity,
+        bookedCount: 0,
+        remaining: 0,
+        available: false,
+      })),
+    };
+  }
+
+  const countMap = new Map(activeBookings.map((b) => [b.timeSlotId, b._count._all]));
+
+  // Mark past slots unavailable if date is today in IST
+  const nowParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const y = nowParts.find((p) => p.type === "year")?.value ?? "";
+  const m = nowParts.find((p) => p.type === "month")?.value ?? "";
+  const d = nowParts.find((p) => p.type === "day")?.value ?? "";
+  const hh = nowParts.find((p) => p.type === "hour")?.value ?? "00";
+  const mm = nowParts.find((p) => p.type === "minute")?.value ?? "00";
+  const todayIst = `${y}-${m}-${d}`;
+  const nowMinutes = Number(hh) * 60 + Number(mm);
+
+  return {
+    date,
+    isBlocked: false,
+    blockedReason: null,
+    slots: slots.map((slot) => {
+      const bookedCount = countMap.get(slot.id) ?? 0;
+      const remaining = Math.max(0, slot.capacity - bookedCount);
+      const [sh, sm] = slot.startTime.split(":").map(Number);
+      const slotMinutes = sh * 60 + sm;
+      const isPastDate = date < todayIst;
+      const isPastToday = date === todayIst && slotMinutes <= nowMinutes + 15;
+      const available = remaining > 0 && !isPastDate && !isPastToday;
+      return {
+        id: slot.id,
+        label: slot.label,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        capacity: slot.capacity,
+        bookedCount,
+        remaining,
+        available,
+        isPast: isPastDate || isPastToday,
+      };
+    }),
+  };
+}
